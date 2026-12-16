@@ -14,6 +14,7 @@ const NAV = [
   { href: "/play", label: "Игра" },
   { href: "/analysis", label: "Анализ" },
   { href: "/editor", label: "Редактор" },
+  { href: "/progress", label: "Прогресс" },
 ];
 
 export function AppHeader() {

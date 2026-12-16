@@ -31,7 +31,8 @@ export function RegisterForm() {
     setFormError(null);
     try {
       await registerUser({ displayName, email, password });
-      router.replace(target);
+      // Новичка сначала спрашиваем об уровне, потом ведём туда, куда он шёл
+      router.replace(`/onboarding?next=${encodeURIComponent(target)}`);
     } catch (e) {
       setFormError(
         applyServerErrors(e, setError, ["displayName", "email", "password"]),

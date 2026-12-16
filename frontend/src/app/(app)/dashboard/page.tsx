@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cn } from "@/shared/lib/cn";
 import { Greeting } from "./greeting";
 import { RecentGames } from "./recent-games";
+import { TodayPanel } from "./today-panel";
 
 export const metadata: Metadata = { title: "Кабинет" };
 
@@ -12,7 +13,9 @@ const SECTIONS: { icon: string; title: string; text: string; href?: string }[] =
   { icon: "🤖", title: "Игра с движком", text: "10 уровней сложности и старт с любой позиции", href: "/play" },
   { icon: "🔍", title: "Анализ", text: "Оценка, лучшие линии, разбор партии и точность", href: "/analysis" },
   { icon: "♟️", title: "Редактор позиций", text: "Расставьте любую позицию и сыграйте или разберите её", href: "/editor" },
-  { icon: "📈", title: "Прогресс", text: "Рейтинг, карта навыков и повтор ошибок" },
+  { icon: "📈", title: "Прогресс", text: "Серия, достижения, карта навыков и точность по стадиям", href: "/progress" },
+  { icon: "🔁", title: "Повтор ошибок", text: "Задачи, задания уроков и ходы из партий, где вы ошиблись", href: "/review" },
+  { icon: "⭐", title: "Избранное", text: "Сохранённые задачи, партии, позиции и уроки в коллекциях", href: "/favorites" },
 ];
 
 export default function DashboardPage() {
@@ -20,6 +23,7 @@ export default function DashboardPage() {
     <div>
       <Greeting />
       <p className="mt-2 text-muted">Выберите, с чего начать сегодня</p>
+      <TodayPanel />
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map((s) => {
           const body = (
