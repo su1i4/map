@@ -5,6 +5,7 @@
 **Готово:**
 - **Этап 1** — каркас проекта и авторизация.
 - **Этап 2** — шахматная часть: доска, Stockfish 19 в браузере, игра с ботом (10 уровней), анализ с вариантами, разбор партии с точностью, редактор позиций, сохранение партий и позиций.
+- **Этап 4** — обучение: 20 стартовых уроков (уровни 0–1), 7 типов шагов, прогресс и XP, админка с визуальным редактором уроков.
 - **Этап 3** — задачи: импорт базы Lichess, тренажёр (рейтинговый и по ~70 темам), задача дня, рейтинг Glicko-2, проверка решений на сервере, статистика и слабые темы.
 
 | Часть | Стек |
@@ -29,6 +30,7 @@ cp .env.example .env            # поменяй JWT_ACCESS_SECRET: openssl rand
 npm install
 npm run migration:run
 npm run puzzles:seed            # 15 стартовых задач, чтобы раздел задач сразу работал
+npm run lessons:seed            # 20 стартовых уроков
 npm run start:dev               # http://localhost:4000/api
 
 # 3. Фронтенд (в другом терминале)
@@ -39,6 +41,40 @@ npm run dev                     # http://localhost:3000
 ```
 
 Фронт ходит на `/api/*`, а Next проксирует эти запросы на бэк. Поэтому у браузера один origin, CORS не нужен, cookie остаются first-party.
+
+Чтобы открыть админку уроков, зарегистрируйтесь на сайте и выдайте себе роль:
+
+```bash
+npm run user:role -- --email you@mail.kg --role admin     # или content_manager
+# на проде: npm run user:role:prod -- --email ... --role admin
+```
+
+Перезайдите в аккаунт — в шапке появится «Админка».
+
+---
+
+## Уроки
+
+- **Структура:** уровень (0–6) → курс → урок → шаги. Уроки открываются по порядку: следующий — после прохождения предыдущего. Админ и контент-менеджер видят всё.
+- **7 типов шагов:**
+  - теория (текст + доска со стрелками и подсветкой);
+  - демонстрация (ходы с комментариями);
+  - «найди ход» (можно в несколько ходов с ответами соперника; любой мат засчитывается);
+  - вопрос с вариантами;
+  - «отметь поля»;
+  - «поставь фигуру»;
+  - «доиграй против движка» (мат или превращение пешки за N ходов).
+- **Оценку считает сервер:** браузер отправляет ответы, сервер перепроверяет каждый. В зачёт идёт первая попытка, ошибиться и попробовать снова можно ради практики. Урок сдан при 70%. XP начисляется только за первое прохождение.
+- **Стартовые уроки** собирает генератор `backend/seed/lessons/build-lessons.cjs`. Ответы (куда ходит фигура, где мат) он вычисляет через chess.js, а позиции с матом берёт из задач, проверенных Stockfish. Тест проходит каждый урок правильными ответами.
+  ```bash
+  node seed/lessons/build-lessons.cjs   # пересобрать lessons.json после правок
+  npm run lessons:seed                  # загрузить (обновляет по slug, безопасно повторять)
+  ```
+- **Админка** (`/admin/learn`): курсы и уроки, публикация, редактор шагов.
+  - Ходы решения записываются прямо на доске, нужные поля отмечаются кликом.
+  - Любой шаг можно открыть как JSON.
+  - Есть предпросмотр урока.
+  - Сервер проверяет каждый шаг (FEN, легальность ходов, занятость полей) и показывает номер шага с ошибкой.
 
 ---
 
@@ -71,13 +107,14 @@ npm run puzzles:import:prod -- --file /path/lichess_db_puzzle.csv.zst
 ## Тесты
 
 ```bash
-# Бэкенд: 67 e2e-тестов на реальной БД chess_test + 12 юнит-тестов (npm test)
+# Бэкенд: 80 e2e-тестов на реальной БД chess_test + 26 юнит-тестов (npm test)
+# Защита: e2e откажутся работать, если база не *_test — рабочие данные не сотрутся
 cd backend
 cp .env.test.example .env.test
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/chess_test npm run migration:run
 npm run test:e2e
 
-# Фронт: 43 юнит-теста (движок проверяется на настоящем Stockfish)
+# Фронт: 45 юнит-тестов (движок проверяется на настоящем Stockfish)
 cd frontend
 npm test
 
@@ -87,6 +124,7 @@ npm install
 CHROME_PATH="/путь/к/chrome" npm test            # этап 1: 22 сценария
 CHROME_PATH="/путь/к/chrome" node stage2.mjs     # этап 2: 39 сценариев
 CHROME_PATH="/путь/к/chrome" node stage3.mjs     # этап 3: 27 сценариев (нужен npm run puzzles:seed)
+CHROME_PATH="/путь/к/chrome" node stage4.mjs     # этап 4: 25 сценариев (нужен npm run lessons:seed)
 ```
 
 Путь к Chrome: macOS — `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, Windows — `C:\Program Files\Google\Chrome\Application\chrome.exe`.
@@ -138,6 +176,11 @@ CHROME_PATH="/путь/к/chrome" node stage3.mjs     # этап 3: 27 сцен�
 | GET / POST | `/puzzles/daily` / `/puzzles/daily/start` | Bearer | Задача дня / начать её |
 | GET | `/puzzles/me` | Bearer | Рейтинг, статистика по темам, история |
 | GET | `/puzzles/themes` | Bearer | Темы и количество задач |
+| GET | `/learn` | Bearer | Карта обучения: уровни, курсы, уроки со статусами, XP |
+| GET | `/learn/lessons/:slug` | Bearer | Урок целиком (403, если ещё закрыт) |
+| PUT | `/learn/lessons/:slug/progress` | Bearer | `{stepIndex}` — где остановился |
+| POST | `/learn/lessons/:slug/complete` | Bearer | `{answers}` → оценка сервером, XP |
+| * | `/admin/learn/courses`, `/admin/learn/lessons` | admin, content_manager | CRUD курсов и уроков с проверкой шагов |
 
 Ошибки приходят кодами (`EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED`, `VALIDATION_FAILED` + `errors: [{field, codes}]`). Тексты на нужном языке подставляет фронт (`frontend/src/shared/lib/messages.ts`).
 
@@ -198,6 +241,7 @@ backend/src
 ├── games/           # партии с ботом: ходы, результат, разбор
 ├── positions/       # сохранённые позиции
 ├── puzzles/         # задачи: подбор, проверка ходов, Glicko-2, импорт Lichess (import/)
+├── learn/           # уроки: шаги (steps.ts — проверка и оценка), прогресс, XP, админка, загрузка из JSON
 ├── chess/           # проверка позиций и ходов (chess.js)
 ├── health/
 ├── common/          # коды ошибок
@@ -206,13 +250,15 @@ backend/src
 └── main.ts
 
 frontend/src  (Feature-Sliced Design)
-├── app/             # роуты: /, login, register, dashboard, puzzles, play, analysis, editor
+├── app/             # роуты: /, login, register, dashboard, learn, puzzles, play, analysis, editor, admin/learn
 ├── widgets/         # шапка, guard-ы страниц, декоративная доска
 ├── features/
 │   ├── auth/            # формы входа/регистрации
 │   ├── play-engine/     # игра с ботом
 │   ├── analysis/        # анализ, дерево вариантов, разбор партии
 │   ├── puzzle-trainer/  # тренажёр задач
+│   ├── lesson-player/   # плеер уроков (7 типов шагов)
+│   ├── lesson-admin/    # админка: список курсов, редактор урока
 │   └── position-editor/ # редактор позиций
 ├── entities/        # session, game, position, puzzle (+ каталог тем) — модели и API
 └── shared/
@@ -245,6 +291,6 @@ frontend/src  (Feature-Sliced Design)
 - Импорт PGN берёт только главную линию: варианты из файла не подтягиваются, свои варианты в анализе делать можно.
 - Метки «блестящий ход» и «теория»: для честной «теории» нужна дебютная база.
 
-## Дальше (этап 4)
+## Дальше (этап 5)
 
-Обучение: движок уроков (теория, демонстрация, «найди ход», «кликни поля», «расставь», «доиграй против движка», мини-тест), уровни 0–3 и админка с визуальным редактором уроков.
+Прогресс: повтор ошибок (интервальное повторение), избранное, история, карта навыков, стрики и достижения, тест уровня при регистрации.
