@@ -101,13 +101,9 @@ export class FavoritesService {
     if (q.kind) qb.andWhere('f.kind = :kind', { kind: q.kind });
     if (q.collectionId) {
       await this.ownCollection(userId, q.collectionId);
-      qb.innerJoin(
-        CollectionItem,
-        'ci',
-        'ci.favorite_id = f.id AND ci.collection_id = :cid',
-        {
-          cid: q.collectionId,
-        },
+      qb.andWhere(
+        'EXISTS (SELECT 1 FROM collection_items ci WHERE ci.favorite_id = f.id AND ci.collection_id = :cid)',
+        { cid: q.collectionId },
       );
     }
     const [rows, total] = await qb
