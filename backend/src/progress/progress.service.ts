@@ -157,8 +157,9 @@ export class ProgressService {
         WHERE l.published AND c.published AND jsonb_array_length(l.steps) > 0
           AND NOT EXISTS (SELECT 1 FROM lesson_progress p
                            WHERE p.lesson_id = l.id AND p.user_id = $1 AND p.status = 'completed')
-          AND c.level >= COALESCE((SELECT placement_level FROM user_stats WHERE user_id = $1), 0)
-        ORDER BY c.level, c."order", c.slug, l."order", l.slug
+        -- Сначала уроки с уровня, выбранного в онбординге; если там нет уроков — любые непройденные
+        ORDER BY (c.level >= COALESCE((SELECT placement_level FROM user_stats WHERE user_id = $1), 0)) DESC,
+                 c.level, c."order", c.slug, l."order", l.slug
         LIMIT 1`,
     );
     const reviewSummary = await this.reviews.summary(userId);

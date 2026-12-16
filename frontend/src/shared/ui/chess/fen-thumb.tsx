@@ -36,9 +36,9 @@ export function FenThumb({
           {c.piece && (
             <span
               className={cn(
-                "text-[78cqh] leading-none",
+                "text-[96cqh] leading-none",
                 c.piece === c.piece.toUpperCase()
-                  ? "text-white [text-shadow:0_0_1px_#1b1f1c,0_0_1px_#1b1f1c]"
+                  ? "text-white [-webkit-text-stroke:0.7px_#1b1f1c] [paint-order:stroke_fill]"
                   : "text-ink",
               )}
             >

@@ -911,6 +911,9 @@ describe('Progress (e2e)', () => {
       expect(statuses.length).toBeGreaterThan(10);
       expect(statuses.every((s) => s === 'available')).toBe(true);
 
+      // Уроков уровня 5 нет — следующим предлагается первый непройденный из открытых
+      expect((await overview(token)).lessons.next).not.toBeNull();
+
       // Без онбординга у второго ученика — по порядку
       const map2 = (await http().get('/api/learn').set(as(token2)).expect(200))
         .body as typeof map;

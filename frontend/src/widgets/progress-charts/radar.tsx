@@ -8,19 +8,23 @@ interface Axis {
 
 /** Карта навыков: многоугольник по осям. Оси без данных рисуются пунктиром у центра. */
 export function SkillRadar({ axes, size = 320 }: { axes: Axis[]; size?: number }) {
+  // Подписи осей длинные — оставляем поля по бокам шире, чем сверху и снизу
+  const padX = 90;
+  const width = size + padX * 2;
+  const cx = width / 2;
   const c = size / 2;
-  const r = size / 2 - 56;
+  const r = size / 2 - 48;
   const n = axes.length;
   const point = (i: number, v: number) => {
     const a = (Math.PI * 2 * i) / n - Math.PI / 2;
-    return [c + Math.cos(a) * r * v, c + Math.sin(a) * r * v] as const;
+    return [cx + Math.cos(a) * r * v, c + Math.sin(a) * r * v] as const;
   };
   const poly = axes.map((ax, i) => point(i, (ax.value ?? 0) / 100).join(",")).join(" ");
 
   return (
     <svg
-      viewBox={`0 0 ${size} ${size}`}
-      className="mx-auto w-full max-w-[360px]"
+      viewBox={`0 0 ${width} ${size}`}
+      className="mx-auto w-full max-w-[480px]"
       role="img"
       aria-label="Карта навыков"
       data-testid="skill-radar"
@@ -37,7 +41,7 @@ export function SkillRadar({ axes, size = 320 }: { axes: Axis[]; size?: number }
       ))}
       {axes.map((_, i) => {
         const [x, y] = point(i, 1);
-        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="currentColor" className="text-line" strokeWidth={1} />;
+        return <line key={i} x1={cx} y1={c} x2={x} y2={y} stroke="currentColor" className="text-line" strokeWidth={1} />;
       })}
       <polygon points={poly} fill="rgba(47, 122, 74, 0.25)" stroke="rgb(47, 122, 74)" strokeWidth={2} />
       {axes.map((ax, i) => {
@@ -46,7 +50,7 @@ export function SkillRadar({ axes, size = 320 }: { axes: Axis[]; size?: number }
       })}
       {axes.map((ax, i) => {
         const [x, y] = point(i, 1.2);
-        const anchor = Math.abs(x - c) < 8 ? "middle" : x > c ? "start" : "end";
+        const anchor = Math.abs(x - cx) < 8 ? "middle" : x > cx ? "start" : "end";
         return (
           <text key={ax.key} x={x} y={y} textAnchor={anchor} dominantBaseline="middle" className="fill-ink text-[11px]">
             <tspan x={x} dy="-0.4em" fontWeight={600}>
