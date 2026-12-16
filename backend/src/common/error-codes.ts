@@ -19,6 +19,11 @@ export const ErrorCode = {
   AttemptNotFound: 'ATTEMPT_NOT_FOUND',
   AttemptFinished: 'ATTEMPT_FINISHED',
   AttemptOutOfSync: 'ATTEMPT_OUT_OF_SYNC',
+  LessonNotFound: 'LESSON_NOT_FOUND',
+  LessonLocked: 'LESSON_LOCKED',
+  CourseNotFound: 'COURSE_NOT_FOUND',
+  SlugTaken: 'SLUG_TAKEN',
+  InvalidSteps: 'INVALID_STEPS',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

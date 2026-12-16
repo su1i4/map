@@ -8,6 +8,7 @@ import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { RolesGuard } from './guards/roles.guard';
 import { RefreshToken } from './refresh-token.entity';
 import { RefreshTokensService } from './refresh-tokens.service';
 
@@ -28,6 +29,8 @@ import { RefreshTokensService } from './refresh-tokens.service';
     AuthService,
     RefreshTokensService,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    // после JwtAuthGuard: роли проверяем у уже опознанного пользователя
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AuthModule {}

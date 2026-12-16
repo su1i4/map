@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { EnvConfig, envValidationSchema } from './config/env.validation';
 import { buildDataSourceOptions } from './database/typeorm-options';
 import { HealthController } from './health/health.controller';
+import { LearnModule } from './learn/learn.module';
 import { GamesModule } from './games/games.module';
 import { PositionsModule } from './positions/positions.module';
 import { PuzzlesModule } from './puzzles/puzzles.module';
@@ -39,6 +40,7 @@ import { UsersModule } from './users/users.module';
     GamesModule,
     PositionsModule,
     PuzzlesModule,
+    LearnModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
