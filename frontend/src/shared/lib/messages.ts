@@ -42,6 +42,17 @@ const ERROR_MESSAGES: Record<string, string> = {
   FAVORITE_NOT_FOUND: "Не найдено в избранном",
   HINT_NOT_ALLOWED: "В тесте уровня подсказки недоступны",
   PLACEMENT_NOT_ACTIVE: "Тест уровня не начат",
+  PREMIUM_REQUIRED: "Это доступно в Premium",
+  DAILY_LIMIT_REACHED: "Дневной лимит бесплатного тарифа исчерпан. Продолжите завтра или оформите Premium",
+  PROMO_INVALID: "Такого промокода нет",
+  PROMO_EXPIRED: "Срок действия промокода истёк",
+  PROMO_USED_UP: "Промокод больше недоступен",
+  PROMO_ALREADY_USED: "Вы уже использовали этот промокод",
+  PROMO_WRONG_KIND: "Этот промокод применяется по-другому",
+  PAYMENT_NOT_FOUND: "Платёж не найден",
+  PAYMENT_FINISHED: "Платёж уже завершён",
+  PROMO_CODE_TAKEN: "Такой промокод уже есть",
+  INVALID_PROMO_CODE: "Код: латиница, цифры, - и _, от 3 до 40 символов",
 };
 
 export function errorMessage(code: string): string {

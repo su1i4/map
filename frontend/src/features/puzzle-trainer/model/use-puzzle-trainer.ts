@@ -27,6 +27,8 @@ export type Phase =
   | "solved"
   | "failed"
   | "empty"
+  /** Дневной лимит бесплатного тарифа */
+  | "limit"
   | "error";
 
 const SETUP_DELAY = 600;
@@ -131,6 +133,7 @@ export function usePuzzleTrainer(mode: TrainerMode, loader?: PuzzleLoader) {
     } catch (e) {
       if (my !== token.current) return;
       if (e instanceof ApiError && e.code === "NO_PUZZLES") setPhase("empty");
+      else if (e instanceof ApiError && e.code === "DAILY_LIMIT_REACHED") setPhase("limit");
       else {
         setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
         setPhase("error");

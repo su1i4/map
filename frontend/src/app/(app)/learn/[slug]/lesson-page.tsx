@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { UpgradeNotice } from "@/entities/billing/ui/upgrade-notice";
 import { learnApi } from "@/entities/lesson/api";
 import type { LessonData } from "@/entities/lesson/types";
 import { FavoriteButton } from "@/features/favorite-toggle";
@@ -14,14 +15,17 @@ import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
 
 export function LessonPage() {
   const { slug } = useParams<{ slug: string }>();
-  const [state, setState] = useState<{ slug: string; lesson?: LessonData; error?: string } | null>(null);
+  const [state, setState] = useState<{ slug: string; lesson?: LessonData; error?: string; code?: string } | null>(null);
 
   useEffect(() => {
     let alive = true;
     learnApi
       .lesson(slug)
       .then((lesson) => alive && setState({ slug, lesson }))
-      .catch((e) => alive && setState({ slug, error: errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR") }));
+      .catch((e) => {
+        const code = e instanceof ApiError ? e.code : "UNKNOWN_ERROR";
+        if (alive) setState({ slug, error: errorMessage(code), code });
+      });
     return () => {
       alive = false;
     };
@@ -31,7 +35,11 @@ export function LessonPage() {
   if (state.error || !state.lesson) {
     return (
       <div className="mx-auto max-w-md py-10">
-        <ErrorAlert>{state.error}</ErrorAlert>
+        {state.code === "PREMIUM_REQUIRED" ? (
+          <UpgradeNotice title="Этот курс доступен в Premium" text="Оформите подписку, чтобы открыть все курсы." />
+        ) : (
+          <ErrorAlert>{state.error}</ErrorAlert>
+        )}
         <Link href="/learn" className="mt-4 inline-block font-semibold text-brand-600 hover:underline">
           ← К карте обучения
         </Link>

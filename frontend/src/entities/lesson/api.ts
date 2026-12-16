@@ -28,6 +28,7 @@ export interface CourseInput {
   title: string;
   description?: string;
   published?: boolean;
+  premium?: boolean;
 }
 
 export interface LessonInput {

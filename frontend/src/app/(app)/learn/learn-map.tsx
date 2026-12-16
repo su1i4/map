@@ -35,7 +35,11 @@ export function LearnMapView() {
 
   const all = data.levels.flatMap((l) => l.courses.flatMap((c) => c.lessons));
   const done = all.filter((l) => l.status === "completed").length;
-  const current = all.find((l) => l.status === "in_progress" || l.status === "available");
+  // Закрытые подпиской курсы не предлагаем как «следующий урок»
+  const openLessons = data.levels.flatMap((l) =>
+    l.courses.filter((c) => data.premium || !c.premium).flatMap((c) => c.lessons),
+  );
+  const current = openLessons.find((l) => l.status === "in_progress" || l.status === "available");
 
   return (
     <div className="flex flex-col gap-8">
@@ -82,11 +86,24 @@ export function LearnMapView() {
           <div className="mt-3 grid gap-4 lg:grid-cols-2">
             {level.courses.map((course) => {
               const cDone = course.lessons.filter((l) => l.status === "completed").length;
+              const paywall = course.premium && !data.premium;
               return (
-                <div key={course.id} className="rounded-2xl border border-line bg-card p-4" data-testid="course-card">
+                <div
+                  key={course.id}
+                  className="rounded-2xl border border-line bg-card p-4"
+                  data-testid="course-card"
+                  data-premium={course.premium ? "1" : "0"}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-semibold text-ink">{course.title}</h3>
+                      <h3 className="font-semibold text-ink">
+                        {course.title}
+                        {course.premium && (
+                          <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 align-middle text-[11px] font-semibold text-ink">
+                            👑 Premium
+                          </span>
+                        )}
+                      </h3>
                       <p className="mt-0.5 text-sm text-muted">{course.description}</p>
                     </div>
                     <span className="shrink-0 text-xs tabular-nums text-muted">
@@ -95,7 +112,7 @@ export function LearnMapView() {
                   </div>
                   <ol className="mt-3 flex flex-col gap-1">
                     {course.lessons.map((lesson, i) => {
-                      const locked = lesson.status === "locked";
+                      const locked = lesson.status === "locked" || paywall;
                       const body = (
                         <>
                           <span
@@ -123,7 +140,10 @@ export function LearnMapView() {
                       return (
                         <li key={lesson.id} data-status={lesson.status} data-slug={lesson.slug}>
                           {locked ? (
-                            <div className="flex items-center gap-3 rounded-xl px-2 py-2 opacity-70" title="Сначала пройдите предыдущий урок">
+                            <div
+                              className="flex items-center gap-3 rounded-xl px-2 py-2 opacity-70"
+                              title={paywall ? "Курс доступен в Premium" : "Сначала пройдите предыдущий урок"}
+                            >
                               {body}
                             </div>
                           ) : (
@@ -135,6 +155,11 @@ export function LearnMapView() {
                       );
                     })}
                   </ol>
+                  {paywall && (
+                    <Link href="/pricing" className="mt-2 inline-block text-sm font-semibold text-brand-600 hover:underline">
+                      Открыть с Premium →
+                    </Link>
+                  )}
                 </div>
               );
             })}

@@ -37,6 +37,8 @@ export type LessonStatus = "locked" | "available" | "in_progress" | "completed";
 
 export interface LearnMap {
   xp: number;
+  /** У пользователя есть Premium (или он из персонала) */
+  premium: boolean;
   levels: {
     level: number;
     title: string;
@@ -45,6 +47,7 @@ export interface LearnMap {
       slug: string;
       title: string;
       description: string;
+      premium: boolean;
       lessons: {
         id: string;
         slug: string;
@@ -89,6 +92,7 @@ export interface AdminCourse {
   title: string;
   description: string;
   published: boolean;
+  premium: boolean;
   lessons: { id: string; slug: string; order: number; title: string; published: boolean; steps: number; updatedAt: string }[];
 }
 

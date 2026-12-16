@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { billingApi } from "@/entities/billing/api";
 import { gamesApi, type Game } from "@/entities/game/api";
+import { ApiError } from "@/shared/api/errors";
+import { errorMessage } from "@/shared/lib/messages";
 import type { MoveClass } from "@/shared/lib/chess/eval";
 import {
   addMove,
@@ -52,6 +55,8 @@ export function useAnalysis(engine: UciEngine | null, engineReady: boolean) {
   const [review, setReview] = useState<ReviewState | null>(null);
   const [reviewProgress, setReviewProgress] = useState<{ done: number; total: number } | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  /** Дневной лимит разборов исчерпан (бесплатный тариф) */
+  const [reviewLimit, setReviewLimit] = useState(false);
   const reviewAbort = useRef<AbortController | null>(null);
 
   const current = tree.nodes[currentId] ?? tree.nodes[tree.rootId];
@@ -185,9 +190,18 @@ export function useAnalysis(engine: UciEngine | null, engineReady: boolean) {
     if (!engine || reviewing) return;
     const main = continuation(tree, tree.rootId);
     if (main.length === 0) return;
+    setReviewError(null);
+    setReviewLimit(false);
+    // Разбор списывается из дневного лимита до запуска движка
+    try {
+      await billingApi.useReview();
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "DAILY_LIMIT_REACHED") setReviewLimit(true);
+      else setReviewError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      return;
+    }
     const ctrl = new AbortController();
     reviewAbort.current = ctrl;
-    setReviewError(null);
     setReviewProgress({ done: 0, total: main.length + 1 });
     try {
       const res = await reviewGame(
@@ -274,6 +288,7 @@ export function useAnalysis(engine: UciEngine | null, engineReady: boolean) {
     review,
     reviewProgress,
     reviewError,
+    reviewLimit,
     loadFen,
     loadGame,
     loadTree,

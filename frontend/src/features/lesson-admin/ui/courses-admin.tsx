@@ -66,9 +66,29 @@ export function CoursesAdmin() {
     }
   };
 
+  /** Только поля курса: сервер отвергает лишние (id, lessons) */
+  const courseInput = (c: AdminCourse) => ({
+    slug: c.slug,
+    level: c.level,
+    order: c.order,
+    title: c.title,
+    description: c.description,
+    published: c.published,
+    premium: c.premium,
+  });
+
+  const togglePremium = async (c: AdminCourse) => {
+    try {
+      await learnAdminApi.updateCourse(c.id, { ...courseInput(c), premium: !c.premium });
+      await load();
+    } catch (err) {
+      fail(err);
+    }
+  };
+
   const togglePublish = async (c: AdminCourse) => {
     try {
-      await learnAdminApi.updateCourse(c.id, { ...c, published: !c.published });
+      await learnAdminApi.updateCourse(c.id, { ...courseInput(c), published: !c.published });
       await load();
     } catch (err) {
       fail(err);
@@ -97,6 +117,17 @@ export function CoursesAdmin() {
               title="Переключить публикацию"
             >
               {c.published ? "Опубликован" : "Черновик"}
+            </button>
+            <button
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                c.premium ? "bg-gold/30 text-ink" : "bg-paper text-muted",
+              )}
+              onClick={() => void togglePremium(c)}
+              title="Переключить: курс только для Premium"
+              data-testid="toggle-premium"
+            >
+              {c.premium ? "👑 Premium" : "Бесплатный"}
             </button>
           </header>
           <ul className="divide-y divide-line">

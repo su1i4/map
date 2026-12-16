@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { UpgradeNotice } from "@/entities/billing/ui/upgrade-notice";
 import { themeName } from "@/entities/puzzle/themes";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
@@ -44,6 +45,24 @@ export function TrainerView({
   const [showThemes, setShowThemes] = useState(false);
 
   if (t.phase === "loading" && !t.started) return <FullScreenLoader />;
+  if (t.phase === "limit") {
+    return (
+      <div className="mx-auto flex max-w-md flex-col gap-4 py-12" data-testid="trainer-limit">
+        <UpgradeNotice
+          title="На сегодня бесплатные задачи закончились"
+          text="Завтра лимит обновится. Задача дня и повтор ошибок доступны и сейчас — а с Premium задач без ограничений."
+        />
+        <div className="flex gap-3 text-sm font-semibold">
+          <Link href="/puzzles/train?mode=daily" className="text-brand-600 hover:underline">
+            Задача дня
+          </Link>
+          <Link href="/review" className="text-brand-600 hover:underline">
+            Повтор ошибок
+          </Link>
+        </div>
+      </div>
+    );
+  }
   if (t.phase === "empty") {
     if (emptyView) return <>{emptyView}</>;
     return (

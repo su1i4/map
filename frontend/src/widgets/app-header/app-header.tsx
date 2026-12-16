@@ -53,6 +53,18 @@ export function AppHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-3">
+          <Link
+            href="/billing"
+            className="hidden rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-ink hover:bg-gold/30 sm:inline"
+            data-testid="premium-link"
+          >
+            👑 Premium
+          </Link>
+          {user?.role === "admin" && (
+            <Link href="/admin/promo" className="hidden text-sm font-medium text-muted hover:text-ink lg:inline">
+              Промокоды
+            </Link>
+          )}
           {(user?.role === "admin" || user?.role === "content_manager") && (
             <Link href="/admin/learn" className="hidden text-sm font-medium text-muted hover:text-ink sm:inline" data-testid="admin-link">
               Админка

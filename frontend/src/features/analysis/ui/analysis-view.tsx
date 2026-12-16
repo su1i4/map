@@ -1,5 +1,6 @@
 "use client";
 
+import { UpgradeNotice } from "@/entities/billing/ui/upgrade-notice";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SavePositionDialog } from "@/entities/position/ui/save-position-dialog";
@@ -145,6 +146,12 @@ export function AnalysisView({ a, engineStatus, onRestartEngine }: Props) {
           )}
         </section>
 
+        {a.reviewLimit && (
+          <UpgradeNotice
+            title="Бесплатные разборы на сегодня закончились"
+            text="Живой анализ движком доступен без ограничений, а разбор всей партии — снова завтра или сразу с Premium."
+          />
+        )}
         <ReviewPanel
           tree={a.tree}
           currentId={a.currentId}
