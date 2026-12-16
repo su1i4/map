@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BillingModule } from '../billing/billing.module';
 import { ActivityService } from './activity.service';
 import { FavoritesService } from './favorites.service';
 import {
@@ -31,6 +32,7 @@ import { ReviewsService } from './reviews.service';
       CollectionItem,
       PlacementTest,
     ]),
+    BillingModule,
   ],
   controllers: [
     ProgressController,

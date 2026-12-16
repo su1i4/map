@@ -9,7 +9,9 @@ export async function createTestApp(): Promise<INestApplication<App>> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
   }).compile();
-  const app = moduleRef.createNestApplication<INestApplication<App>>();
+  const app = moduleRef.createNestApplication<INestApplication<App>>({
+    rawBody: true,
+  });
   setupApp(app);
   await app.init();
   await assertTestDatabase(app);

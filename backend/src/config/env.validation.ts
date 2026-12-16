@@ -15,6 +15,14 @@ export interface EnvConfig {
   GLOBAL_RATE_LIMIT: number;
   AUTH_RATE_LIMIT: number;
   DAILY_PUZZLE_TZ: string;
+  PAYMENT_PROVIDER: 'mock';
+  PAYMENT_WEBHOOK_SECRET: string;
+  PRICE_MONTH: number;
+  PRICE_YEAR: number;
+  FREE_PUZZLES_PER_DAY: number;
+  FREE_REVIEWS_PER_DAY: number;
+  FREE_FAVORITES: number;
+  FREE_COLLECTIONS: number;
 }
 
 export const envValidationSchema = Joi.object<EnvConfig>({
@@ -39,6 +47,20 @@ export const envValidationSchema = Joi.object<EnvConfig>({
   AUTH_RATE_LIMIT: Joi.number().integer().min(1).default(10),
   /** Часовой пояс, по которому меняется задача дня */
   DAILY_PUZZLE_TZ: Joi.string().default('Asia/Bishkek'),
+  /** Платёжный провайдер. Пока только mock; реальный добавляется новой реализацией PaymentProvider */
+  PAYMENT_PROVIDER: Joi.string().valid('mock').default('mock'),
+  /** Секрет подписи уведомлений об оплате */
+  PAYMENT_WEBHOOK_SECRET: Joi.string()
+    .min(16)
+    .default('dev-webhook-secret-change-me'),
+  /** Цены Premium в сомах */
+  PRICE_MONTH: Joi.number().integer().min(1).default(399),
+  PRICE_YEAR: Joi.number().integer().min(1).default(2990),
+  /** Лимиты бесплатного тарифа */
+  FREE_PUZZLES_PER_DAY: Joi.number().integer().min(1).default(20),
+  FREE_REVIEWS_PER_DAY: Joi.number().integer().min(1).default(3),
+  FREE_FAVORITES: Joi.number().integer().min(1).default(100),
+  FREE_COLLECTIONS: Joi.number().integer().min(0).default(3),
 })
   .unknown(true)
   .prefs({ abortEarly: false });

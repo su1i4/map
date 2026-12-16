@@ -31,6 +31,7 @@ export class LearnAdminService {
       title: c.title,
       description: c.description,
       published: c.published,
+      premium: c.premium,
       lessons: (c.lessons ?? [])
         .sort((a, b) => a.order - b.order)
         .map((l) => ({
@@ -52,6 +53,7 @@ export class LearnAdminService {
           ...dto,
           description: dto.description ?? '',
           published: dto.published ?? false,
+          premium: dto.premium ?? false,
         }),
       ),
     );

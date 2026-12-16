@@ -6,7 +6,8 @@ import { setupApp } from './app.setup';
 import { EnvConfig } from './config/env.validation';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  // rawBody — для проверки подписи уведомлений об оплате
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   setupApp(app);
   const port = app
     .get<ConfigService<EnvConfig, true>>(ConfigService)

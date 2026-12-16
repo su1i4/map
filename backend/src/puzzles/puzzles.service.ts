@@ -9,7 +9,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Chess } from 'chess.js';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { ErrorCode } from '../common/error-codes';
+import { LimitsService } from '../billing/limits.service';
 import { ActivityService } from '../progress/activity.service';
+import type { UserRole } from '../users/user.entity';
 import { ReviewsService } from '../progress/reviews.service';
 import { Difficulty, NextPuzzleDto } from './dto/puzzles.dto';
 import { updateGlicko } from './glicko2';
@@ -79,9 +81,14 @@ export class PuzzlesService {
     private readonly config: ConfigService,
     private readonly activity: ActivityService,
     private readonly reviews: ReviewsService,
+    private readonly limits: LimitsService,
   ) {}
 
-  async next(userId: string, dto: NextPuzzleDto): Promise<StartedPuzzle> {
+  async next(
+    userId: string,
+    dto: NextPuzzleDto,
+    role?: UserRole,
+  ): Promise<StartedPuzzle> {
     const rating = await this.getRating(userId);
     const themes = dto.mode === 'theme' ? (dto.themes ?? []) : [];
     if (dto.mode === 'theme' && themes.length === 0) {
@@ -91,6 +98,8 @@ export class PuzzlesService {
       Math.round(rating.rating) + DIFFICULTY_OFFSET[dto.difficulty ?? 'normal'];
     const puzzle = await this.pickPuzzle(userId, target, themes);
     if (!puzzle) throw new NotFoundException(ErrorCode.NoPuzzles);
+    // Дневной лимит бесплатного тарифа (задача дня, повтор и тест уровня — вне лимита)
+    await this.limits.consume(userId, 'puzzles', role);
     return this.startAttempt(userId, puzzle, dto.mode, rating.rating);
   }
 

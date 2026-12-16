@@ -26,7 +26,7 @@ export class PuzzlesController {
   @Post('next')
   @HttpCode(HttpStatus.OK)
   next(@CurrentUser() user: AuthenticatedUser, @Body() dto: NextPuzzleDto) {
-    return this.puzzles.next(user.id, dto);
+    return this.puzzles.next(user.id, dto, user.role);
   }
 
   @Get('daily')

@@ -6,6 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { ErrorCode } from '../common/error-codes';
+import { LimitsService } from '../billing/limits.service';
 import { ActivityService } from '../progress/activity.service';
 import { ReviewsService } from '../progress/reviews.service';
 import { UserRole } from '../users/user.entity';
@@ -40,6 +41,7 @@ export class LearnService {
     private readonly dataSource: DataSource,
     private readonly activity: ActivityService,
     private readonly reviews: ReviewsService,
+    private readonly limits: LimitsService,
   ) {}
 
   /** Карта обучения: уровни → курсы → уроки со статусами. */
@@ -47,6 +49,7 @@ export class LearnService {
     const ordered = await this.orderedLessons();
     const statuses = await this.statuses(userId, role, ordered);
     const xp = await this.xp(userId);
+    const premium = await this.limits.isPremium(userId, role);
     const levels = new Map<
       number,
       Map<string, { course: Course; lessons: unknown[] }>
@@ -71,6 +74,7 @@ export class LearnService {
     }
     return {
       xp,
+      premium,
       levels: [...levels.entries()].map(([level, courses]) => ({
         level,
         title: LEVEL_TITLES[level] ?? `Уровень ${level}`,
@@ -79,6 +83,7 @@ export class LearnService {
           slug: course.slug,
           title: course.title,
           description: course.description,
+          premium: course.premium,
           lessons,
         })),
       })),
@@ -94,6 +99,7 @@ export class LearnService {
     const st = statuses.get(lesson.id)!;
     if (st.status === 'locked')
       throw new ForbiddenException(ErrorCode.LessonLocked);
+    await this.assertPremiumAccess(userId, role, course);
     const next = ordered[idx + 1];
     return {
       id: lesson.id,
@@ -227,7 +233,18 @@ export class LearnService {
     )!;
     if (st.status === 'locked')
       throw new ForbiddenException(ErrorCode.LessonLocked);
+    await this.assertPremiumAccess(userId, role, found.course);
     return found.lesson;
+  }
+
+  private async assertPremiumAccess(
+    userId: string,
+    role: UserRole,
+    course: Course,
+  ): Promise<void> {
+    if (course.premium && !(await this.limits.isPremium(userId, role))) {
+      throw new ForbiddenException(ErrorCode.PremiumRequired);
+    }
   }
 
   /** Все опубликованные уроки опубликованных курсов в порядке прохождения. */

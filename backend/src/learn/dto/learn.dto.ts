@@ -64,6 +64,10 @@ export class CourseDto {
   @IsOptional()
   @IsBoolean()
   published?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  premium?: boolean;
 }
 
 export class LessonDto {

@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
+import { BillingModule } from './billing/billing.module';
 import { EnvConfig, envValidationSchema } from './config/env.validation';
 import { buildDataSourceOptions } from './database/typeorm-options';
 import { HealthController } from './health/health.controller';
@@ -43,6 +44,7 @@ import { UsersModule } from './users/users.module';
     PuzzlesModule,
     LearnModule,
     ProgressModule,
+    BillingModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

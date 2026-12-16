@@ -123,7 +123,7 @@ export class FavoritesController {
 
   @Post('favorites')
   add(@CurrentUser() user: AuthenticatedUser, @Body() dto: FavoriteDtoIn) {
-    return this.favorites.add(user.id, dto.kind, dto.refId);
+    return this.favorites.add(user.id, dto.kind, dto.refId, user.role);
   }
 
   @Delete('favorites/:kind/:refId')
@@ -142,7 +142,7 @@ export class FavoritesController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CollectionDto,
   ) {
-    return this.favorites.createCollection(user.id, dto.name);
+    return this.favorites.createCollection(user.id, dto.name, user.role);
   }
 
   @Patch('collections/:id')

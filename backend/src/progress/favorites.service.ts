@@ -1,11 +1,9 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
+import { LimitsService } from '../billing/limits.service';
 import { ErrorCode } from '../common/error-codes';
+import type { UserRole } from '../users/user.entity';
 import {
   Collection,
   CollectionItem,
@@ -13,8 +11,6 @@ import {
   FavoriteKind,
 } from './progress.entity';
 
-export const MAX_FAVORITES = 5000;
-export const MAX_COLLECTIONS = 50;
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PUZZLE_ID_RE = /^[A-Za-z0-9]{1,16}$/;
@@ -39,21 +35,26 @@ export class FavoritesService {
     @InjectRepository(CollectionItem)
     private readonly collectionItems: Repository<CollectionItem>,
     private readonly dataSource: DataSource,
+    private readonly limits: LimitsService,
   ) {}
 
   async add(
     userId: string,
     kind: FavoriteKind,
     refId: string,
+    role?: UserRole,
   ): Promise<FavoriteDto> {
     const existing = await this.favorites.findOneBy({ userId, kind, refId });
     if (existing) return (await this.enrich([existing]))[0];
     if (!(await this.targetExists(userId, kind, refId))) {
       throw new NotFoundException(ErrorCode.FavoriteTargetNotFound);
     }
-    if ((await this.favorites.countBy({ userId })) >= MAX_FAVORITES) {
-      throw new BadRequestException(ErrorCode.FavoritesLimit);
-    }
+    await this.limits.assertBelow(
+      userId,
+      'favorites',
+      await this.favorites.countBy({ userId }),
+      role,
+    );
     await this.favorites
       .createQueryBuilder()
       .insert()
@@ -138,10 +139,13 @@ export class FavoritesService {
     }));
   }
 
-  async createCollection(userId: string, name: string) {
-    if ((await this.collections.countBy({ userId })) >= MAX_COLLECTIONS) {
-      throw new BadRequestException(ErrorCode.CollectionsLimit);
-    }
+  async createCollection(userId: string, name: string, role?: UserRole) {
+    await this.limits.assertBelow(
+      userId,
+      'collections',
+      await this.collections.countBy({ userId }),
+      role,
+    );
     const c = await this.collections.save(
       this.collections.create({ userId, name: name.trim() }),
     );

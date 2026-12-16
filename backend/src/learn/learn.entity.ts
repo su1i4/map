@@ -39,6 +39,10 @@ export class Course {
   @Column({ type: 'boolean', default: false })
   published!: boolean;
 
+  /** Курс только для Premium */
+  @Column({ type: 'boolean', default: false })
+  premium!: boolean;
+
   @OneToMany(() => Lesson, (l) => l.course)
   lessons?: Lesson[];
 

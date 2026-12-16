@@ -34,6 +34,17 @@ export const ErrorCode = {
   FavoriteNotFound: 'FAVORITE_NOT_FOUND',
   HintNotAllowed: 'HINT_NOT_ALLOWED',
   PlacementNotActive: 'PLACEMENT_NOT_ACTIVE',
+  PremiumRequired: 'PREMIUM_REQUIRED',
+  DailyLimitReached: 'DAILY_LIMIT_REACHED',
+  PromoInvalid: 'PROMO_INVALID',
+  PromoExpired: 'PROMO_EXPIRED',
+  PromoUsedUp: 'PROMO_USED_UP',
+  PromoAlreadyUsed: 'PROMO_ALREADY_USED',
+  PromoWrongKind: 'PROMO_WRONG_KIND',
+  PaymentNotFound: 'PAYMENT_NOT_FOUND',
+  PaymentFinished: 'PAYMENT_FINISHED',
+  BadSignature: 'BAD_SIGNATURE',
+  PromoCodeTaken: 'PROMO_CODE_TAKEN',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
