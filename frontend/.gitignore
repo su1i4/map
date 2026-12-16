@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Stockfish копируется из node_modules (npm postinstall)
 /public/engine
+
+# пример настроек нужен в репозитории
+!.env.example
