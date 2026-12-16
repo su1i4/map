@@ -10,7 +10,13 @@ import {
 } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { NextPuzzleDto, PuzzleMoveDto } from './dto/puzzles.dto';
+import {
+  NextPuzzleDto,
+  OnboardingChooseDto,
+  PuzzleIdParamDto,
+  PuzzleMoveDto,
+} from './dto/puzzles.dto';
+import { PlacementService } from './placement.service';
 import { PuzzlesService } from './puzzles.service';
 
 @Controller('puzzles')
@@ -37,6 +43,15 @@ export class PuzzlesController {
   @Get('themes')
   themes() {
     return this.puzzles.themes();
+  }
+
+  @Post('review/:puzzleId/start')
+  @HttpCode(HttpStatus.OK)
+  startReview(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param() p: PuzzleIdParamDto,
+  ) {
+    return this.puzzles.startReview(user.id, p.puzzleId);
   }
 
   @Get('me')
@@ -70,5 +85,36 @@ export class PuzzlesController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ) {
     return this.puzzles.giveUp(user.id, id);
+  }
+}
+
+@Controller('onboarding')
+export class OnboardingController {
+  constructor(private readonly placement: PlacementService) {}
+
+  @Get()
+  state(@CurrentUser() user: AuthenticatedUser) {
+    return this.placement.state(user.id);
+  }
+
+  @Post('choose')
+  @HttpCode(HttpStatus.OK)
+  choose(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: OnboardingChooseDto,
+  ) {
+    return this.placement.choose(user.id, dto.path);
+  }
+
+  @Post('placement/start')
+  @HttpCode(HttpStatus.OK)
+  start(@CurrentUser() user: AuthenticatedUser) {
+    return this.placement.start(user.id);
+  }
+
+  @Post('placement/next')
+  @HttpCode(HttpStatus.OK)
+  next(@CurrentUser() user: AuthenticatedUser) {
+    return this.placement.next(user.id);
   }
 }

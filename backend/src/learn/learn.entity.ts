@@ -134,6 +134,24 @@ export class UserStats {
   @Column({ type: 'int', default: 0 })
   xp!: number;
 
+  @Column({ name: 'current_streak', type: 'int', default: 0 })
+  currentStreak!: number;
+
+  @Column({ name: 'best_streak', type: 'int', default: 0 })
+  bestStreak!: number;
+
+  /** Последний день активности (в часовом поясе DAILY_PUZZLE_TZ) */
+  @Column({ name: 'last_active_day', type: 'date', nullable: true })
+  lastActiveDay!: string | null;
+
+  /** Прошёл онбординг (выбор пути или тест уровня) */
+  @Column({ type: 'boolean', default: false })
+  onboarded!: boolean;
+
+  /** Уровень, с которого открыта программа (уровни ниже доступны без замков) */
+  @Column({ name: 'placement_level', type: 'smallint', nullable: true })
+  placementLevel!: number | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

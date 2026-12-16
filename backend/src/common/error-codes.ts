@@ -24,6 +24,16 @@ export const ErrorCode = {
   CourseNotFound: 'COURSE_NOT_FOUND',
   SlugTaken: 'SLUG_TAKEN',
   InvalidSteps: 'INVALID_STEPS',
+  ReviewNotFound: 'REVIEW_NOT_FOUND',
+  ReviewNotDue: 'REVIEW_NOT_DUE',
+  ReviewUsePuzzleFlow: 'REVIEW_USE_PUZZLE_FLOW',
+  FavoriteTargetNotFound: 'FAVORITE_TARGET_NOT_FOUND',
+  FavoritesLimit: 'FAVORITES_LIMIT',
+  CollectionNotFound: 'COLLECTION_NOT_FOUND',
+  CollectionsLimit: 'COLLECTIONS_LIMIT',
+  FavoriteNotFound: 'FAVORITE_NOT_FOUND',
+  HintNotAllowed: 'HINT_NOT_ALLOWED',
+  PlacementNotActive: 'PLACEMENT_NOT_ACTIVE',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

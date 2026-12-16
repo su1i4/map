@@ -9,8 +9,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Chess } from 'chess.js';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { ErrorCode } from '../common/error-codes';
+import { ActivityService } from '../progress/activity.service';
+import { ReviewsService } from '../progress/reviews.service';
 import { Difficulty, NextPuzzleDto } from './dto/puzzles.dto';
 import { updateGlicko } from './glicko2';
+import { applyPlacementResult } from './placement.logic';
 import { PuzzleAttempt, UserPuzzleRating } from './puzzle-attempt.entity';
 import { DailyPuzzle, Puzzle, PuzzleThemeCount } from './puzzle.entity';
 
@@ -23,6 +26,14 @@ const DIFFICULTY_OFFSET: Record<Difficulty, number> = {
 };
 const MIN_RD = 60;
 const MIN_PUZZLE_RD = 50;
+/** Опыт за решённую задачу по режимам */
+const PUZZLE_XP: Record<PuzzleAttempt['mode'], number> = {
+  rated: 5,
+  theme: 5,
+  daily: 10,
+  review: 2,
+  placement: 0,
+};
 
 export interface PublicPuzzle {
   id: string;
@@ -66,6 +77,8 @@ export class PuzzlesService {
     private readonly themeCounts: Repository<PuzzleThemeCount>,
     private readonly dataSource: DataSource,
     private readonly config: ConfigService,
+    private readonly activity: ActivityService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   async next(userId: string, dto: NextPuzzleDto): Promise<StartedPuzzle> {
@@ -103,6 +116,69 @@ export class PuzzlesService {
     const { puzzle } = await this.dailyPuzzle();
     const rating = await this.getRating(userId);
     return this.startAttempt(userId, puzzle, 'daily', rating.rating);
+  }
+
+  /** Повтор проваленной задачи из очереди ошибок (без рейтинга). */
+  async startReview(userId: string, puzzleId: string): Promise<StartedPuzzle> {
+    const state = await this.reviews.puzzleState(userId, puzzleId);
+    if (state === 'none') throw new NotFoundException(ErrorCode.ReviewNotFound);
+    if (state === 'not_due')
+      throw new ConflictException(ErrorCode.ReviewNotDue);
+    const puzzle = await this.puzzles.findOneBy({ id: puzzleId });
+    if (!puzzle) throw new NotFoundException(ErrorCode.NoPuzzles);
+    const rating = await this.getRating(userId);
+    return this.startAttempt(userId, puzzle, 'review', rating.rating, false);
+  }
+
+  /** Задача для теста уровня: ближайшая к целевому рейтингу, ещё не встречавшаяся в тесте. */
+  async startPlacement(
+    userId: string,
+    target: number,
+    exclude: string[],
+  ): Promise<StartedPuzzle | null> {
+    const puzzle =
+      (await this.puzzles
+        .createQueryBuilder('p')
+        .where('p.rating BETWEEN :lo AND :hi', {
+          lo: target - 150,
+          hi: target + 150,
+        })
+        .andWhere(exclude.length ? 'p.id NOT IN (:...exclude)' : 'TRUE', {
+          exclude,
+        })
+        .andWhere(
+          'NOT EXISTS (SELECT 1 FROM puzzle_attempts a WHERE a.user_id = :userId AND a.puzzle_id = p.id)',
+          { userId },
+        )
+        .orderBy('p.popularity', 'DESC')
+        .addOrderBy('p.id', 'ASC')
+        .limit(1)
+        .getOne()) ??
+      (await this.puzzles
+        .createQueryBuilder('p')
+        .where(exclude.length ? 'p.id NOT IN (:...exclude)' : 'TRUE', {
+          exclude,
+        })
+        .orderBy('abs(p.rating - :target)', 'ASC')
+        .addOrderBy('p.id', 'ASC')
+        .setParameter('target', target)
+        .limit(1)
+        .getOne());
+    if (!puzzle) return null;
+    const rating = await this.getRating(userId);
+    return this.startAttempt(userId, puzzle, 'placement', rating.rating, false);
+  }
+
+  /** Брошенная попытка засчитывается как нерешённая. */
+  async abandon(userId: string, attemptId: string): Promise<void> {
+    await this.dataSource.transaction(async (m) => {
+      const attempt = await this.lockAttempt(m, userId, attemptId);
+      if (attempt.status !== 'active') return;
+      const puzzle = await m
+        .getRepository(Puzzle)
+        .findOneByOrFail({ id: attempt.puzzleId });
+      await this.finish(m, attempt, puzzle, false);
+    });
   }
 
   async move(
@@ -203,6 +279,8 @@ export class PuzzlesService {
       const attempt = await this.lockAttempt(m, userId, attemptId);
       if (attempt.status !== 'active')
         throw new ConflictException(ErrorCode.AttemptFinished);
+      if (attempt.mode === 'placement')
+        throw new BadRequestException(ErrorCode.HintNotAllowed);
       const puzzle = await m
         .getRepository(Puzzle)
         .findOneByOrFail({ id: attempt.puzzleId });
@@ -425,10 +503,13 @@ export class PuzzlesService {
     puzzle: Puzzle,
     mode: PuzzleAttempt['mode'],
     userRating: number,
+    canRate = true,
   ): Promise<StartedPuzzle> {
-    const seen = await this.attempts.exists({
-      where: { userId, puzzleId: puzzle.id },
-    });
+    const seen =
+      !canRate ||
+      (await this.attempts.exists({
+        where: { userId, puzzleId: puzzle.id },
+      }));
     const attempt = await this.attempts.save(
       this.attempts.create({
         userId,
@@ -503,6 +584,27 @@ export class PuzzlesService {
       }
     }
     await m.getRepository(PuzzleAttempt).save(attempt);
+
+    const userId = attempt.userId;
+    let reviewed = 0;
+    if (attempt.mode === 'review') {
+      if (await this.reviews.gradePuzzle(m, userId, puzzle.id, solved))
+        reviewed = 1;
+    } else if (!solved && attempt.mode !== 'placement') {
+      await this.reviews.addPuzzle(m, userId, puzzle.id);
+    }
+    if (attempt.mode === 'placement') {
+      await applyPlacementResult(m, userId, attempt.id, puzzle, solved);
+    }
+    await this.activity.record(
+      userId,
+      {
+        puzzles: 1,
+        reviews: reviewed,
+        xp: solved ? PUZZLE_XP[attempt.mode] : 0,
+      },
+      m,
+    );
     return change;
   }
 

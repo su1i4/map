@@ -10,6 +10,7 @@ import { HealthController } from './health/health.controller';
 import { LearnModule } from './learn/learn.module';
 import { GamesModule } from './games/games.module';
 import { PositionsModule } from './positions/positions.module';
+import { ProgressModule } from './progress/progress.module';
 import { PuzzlesModule } from './puzzles/puzzles.module';
 import { UsersModule } from './users/users.module';
 
@@ -41,6 +42,7 @@ import { UsersModule } from './users/users.module';
     PositionsModule,
     PuzzlesModule,
     LearnModule,
+    ProgressModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

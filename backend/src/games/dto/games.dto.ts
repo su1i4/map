@@ -1,7 +1,8 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -10,6 +11,9 @@ import {
   Matches,
   Max,
   MaxLength,
+  Validate,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
   Min,
 } from 'class-validator';
 import type { MoveClass } from '../game.entity';
@@ -25,6 +29,21 @@ export const MOVE_CLASSES: MoveClass[] = [
   'blunder',
   'book',
 ];
+
+@ValidatorConstraint({ name: 'uciOrNullEach' })
+class UciOrNullEach implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    return (
+      Array.isArray(value) &&
+      value.every(
+        (v) => v === null || (typeof v === 'string' && UCI_RE.test(v)),
+      )
+    );
+  }
+  defaultMessage(): string {
+    return 'INVALID_MOVES';
+  }
+}
 
 export class CreateGameDto {
   @IsOptional()
@@ -76,6 +95,13 @@ export class SaveReviewDto {
   @Min(-10000, { each: true })
   @Max(10000, { each: true })
   evals!: number[];
+
+  /** Лучший ход движка в позиции перед каждым ходом (null — нет) */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_MOVES)
+  @Validate(UciOrNullEach)
+  bestMoves?: (string | null)[];
 }
 
 export class ListQueryDto {
@@ -91,4 +117,26 @@ export class ListQueryDto {
   @IsInt()
   @Min(0)
   offset?: number;
+
+  @IsOptional()
+  @IsIn(['win', 'loss', 'draw'])
+  outcome?: 'win' | 'loss' | 'draw';
+
+  @IsOptional()
+  @IsIn(['active', 'finished'])
+  status?: 'active' | 'finished';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  level?: number;
+
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  reviewed?: boolean;
 }

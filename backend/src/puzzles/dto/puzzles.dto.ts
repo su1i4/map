@@ -45,3 +45,13 @@ export class PuzzleMoveDto {
   @Matches(/^[a-h][1-8][a-h][1-8][qrbn]?$/)
   uci!: string;
 }
+
+export class PuzzleIdParamDto {
+  @Matches(/^[A-Za-z0-9]{1,16}$/)
+  puzzleId!: string;
+}
+
+export class OnboardingChooseDto {
+  @IsIn(['beginner', 'knows_rules', 'skip'])
+  path!: 'beginner' | 'knows_rules' | 'skip';
+}

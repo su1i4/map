@@ -6,6 +6,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { ErrorCode } from '../common/error-codes';
+import { ActivityService } from '../progress/activity.service';
+import { ReviewsService } from '../progress/reviews.service';
 import { UserRole } from '../users/user.entity';
 import { Course, Lesson, LessonProgress, UserStats } from './learn.entity';
 import { gradeAnswers, INTERACTIVE } from './steps';
@@ -36,6 +38,8 @@ export class LearnService {
     @InjectRepository(LessonProgress)
     private readonly progress: Repository<LessonProgress>,
     private readonly dataSource: DataSource,
+    private readonly activity: ActivityService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   /** Карта обучения: уровни → курсы → уроки со статусами. */
@@ -166,15 +170,24 @@ export class LearnService {
       }
       await repo.save(row);
 
-      let xpGained = 0;
-      if (firstPass) {
-        xpGained = lesson.xp;
-        await m.query(
-          `INSERT INTO user_stats (user_id, xp) VALUES ($1, $2)
-           ON CONFLICT (user_id) DO UPDATE SET xp = user_stats.xp + EXCLUDED.xp`,
-          [userId, xpGained],
-        );
+      const xpGained = firstPass ? lesson.xp : 0;
+      // Ошибки интерактивных шагов — в повтор
+      for (let i = 0; i < lesson.steps.length; i++) {
+        if (graded.perStep[i] === false) {
+          await this.reviews.addLessonStep(
+            m,
+            userId,
+            lesson,
+            i,
+            lesson.steps[i],
+          );
+        }
       }
+      const achievements = await this.activity.record(
+        userId,
+        { lessons: 1, xp: xpGained },
+        m,
+      );
       const [{ xp }] = await m.query<{ xp: number }[]>(
         'SELECT COALESCE((SELECT xp FROM user_stats WHERE user_id = $1), 0) AS xp',
         [userId],
@@ -187,6 +200,7 @@ export class LearnService {
         perStep: graded.perStep,
         xpGained,
         xp,
+        achievements,
       };
     });
   }
@@ -242,17 +256,33 @@ export class LearnService {
   ) {
     const rows = await this.progress.find({ where: { userId } });
     const byLesson = new Map(rows.map((r) => [r.lessonId, r]));
+    const stats = await this.dataSource
+      .getRepository(UserStats)
+      .findOneBy({ userId });
+    // Уровни ниже выбранного в онбординге открыты без замков
+    const openBelow = stats?.placementLevel ?? 0;
     const staff = role === UserRole.Admin || role === UserRole.ContentManager;
     const out = new Map<
       string,
       { status: LessonStatus; stepIndex: number; bestScore: number }
     >();
     let prevCompleted = true;
-    for (const { lesson } of ordered) {
+    let prevLevel = -1;
+    for (const { lesson, course } of ordered) {
       const p = byLesson.get(lesson.id);
+      // Первый урок уровня, начиная с которого идёт программа, тоже открыт
+      const levelStart =
+        course.level !== prevLevel && course.level <= openBelow;
+      prevLevel = course.level;
       let status: LessonStatus;
       if (p?.status === 'completed') status = 'completed';
-      else if (!prevCompleted && !staff) status = 'locked';
+      else if (
+        !prevCompleted &&
+        !staff &&
+        course.level >= openBelow &&
+        !levelStart
+      )
+        status = 'locked';
       else status = p ? 'in_progress' : 'available';
       out.set(lesson.id, {
         status,

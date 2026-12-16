@@ -12,7 +12,7 @@ import {
 import { User } from '../users/user.entity';
 import { Puzzle } from './puzzle.entity';
 
-export type AttemptMode = 'rated' | 'theme' | 'daily';
+export type AttemptMode = 'rated' | 'theme' | 'daily' | 'review' | 'placement';
 export type AttemptStatus = 'active' | 'solved' | 'failed';
 
 @Entity('puzzle_attempts')

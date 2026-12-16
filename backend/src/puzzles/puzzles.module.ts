@@ -2,7 +2,10 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PuzzleAttempt, UserPuzzleRating } from './puzzle-attempt.entity';
 import { DailyPuzzle, Puzzle, PuzzleThemeCount } from './puzzle.entity';
-import { PuzzlesController } from './puzzles.controller';
+import { PlacementTest } from '../progress/progress.entity';
+import { ProgressModule } from '../progress/progress.module';
+import { PlacementService } from './placement.service';
+import { OnboardingController, PuzzlesController } from './puzzles.controller';
 import { PuzzlesService } from './puzzles.service';
 
 @Module({
@@ -13,9 +16,11 @@ import { PuzzlesService } from './puzzles.service';
       DailyPuzzle,
       PuzzleAttempt,
       UserPuzzleRating,
+      PlacementTest,
     ]),
+    ProgressModule,
   ],
-  controllers: [PuzzlesController],
-  providers: [PuzzlesService],
+  controllers: [PuzzlesController, OnboardingController],
+  providers: [PuzzlesService, PlacementService],
 })
 export class PuzzlesModule {}

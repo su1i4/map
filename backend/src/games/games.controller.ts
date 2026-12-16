@@ -32,7 +32,7 @@ export class GamesController {
 
   @Get()
   list(@CurrentUser() user: AuthenticatedUser, @Query() q: ListQueryDto) {
-    return this.games.list(user.id, q.limit, q.offset);
+    return this.games.list(user.id, q);
   }
 
   @Get(':id')

@@ -8,6 +8,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Chess } from 'chess.js';
 import { Repository } from 'typeorm';
 import {
+  ActivityService,
+  LOSS_SQL,
+  WIN_SQL,
+} from '../progress/activity.service';
+import { ReviewsService } from '../progress/reviews.service';
+import {
   DEFAULT_POSITION,
   IllegalMoveError,
   outcome,
@@ -15,7 +21,7 @@ import {
   validatePosition,
 } from '../chess/chess-utils';
 import { ErrorCode } from '../common/error-codes';
-import { CreateGameDto, SaveReviewDto } from './dto/games.dto';
+import { CreateGameDto, ListQueryDto, SaveReviewDto } from './dto/games.dto';
 import { Game } from './game.entity';
 
 export interface GameSummary {
@@ -45,6 +51,8 @@ export type GameDto = Omit<
 export class GamesService {
   constructor(
     @InjectRepository(Game) private readonly games: Repository<Game>,
+    private readonly activity: ActivityService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   async create(userId: string, dto: CreateGameDto): Promise<GameDto> {
@@ -104,7 +112,9 @@ export class GamesService {
       game.status = 'finished';
       game.finishedAt = new Date();
     }
-    return toDto(await this.games.save(game));
+    const saved = await this.games.save(game);
+    if (saved.status === 'finished') await this.recordFinished(saved);
+    return toDto(saved);
   }
 
   async resign(userId: string, id: string): Promise<GameDto> {
@@ -117,7 +127,9 @@ export class GamesService {
     game.status = 'finished';
     game.finishedAt = new Date();
     game.pgn = buildPgn(chess, game.initialFen, game.result);
-    return toDto(await this.games.save(game));
+    const saved = await this.games.save(game);
+    await this.recordFinished(saved);
+    return toDto(saved);
   }
 
   async saveReview(
@@ -134,6 +146,9 @@ export class GamesService {
     ) {
       throw new BadRequestException(ErrorCode.ReviewLengthMismatch);
     }
+    if (dto.bestMoves && dto.bestMoves.length !== game.moves.length) {
+      throw new BadRequestException(ErrorCode.ReviewLengthMismatch);
+    }
     game.review = {
       depth: dto.depth,
       accuracyWhite: round1(dto.accuracyWhite),
@@ -141,20 +156,42 @@ export class GamesService {
       classes: dto.classes,
       evals: dto.evals,
     };
-    return toDto(await this.games.save(game));
+    const saved = await this.games.save(game);
+    // Ошибки и зевки пользователя — в очередь повторения
+    if (dto.bestMoves) {
+      await this.reviews.addGameMoves(
+        userId,
+        saved,
+        dto.classes,
+        dto.bestMoves,
+      );
+    }
+    return toDto(saved);
   }
 
   async list(
     userId: string,
-    limit = 20,
-    offset = 0,
+    q: ListQueryDto = {},
   ): Promise<{ items: GameSummary[]; total: number }> {
-    const [rows, total] = await this.games.findAndCount({
-      where: { userId },
-      order: { createdAt: 'DESC' },
-      take: limit,
-      skip: offset,
-    });
+    const qb = this.games
+      .createQueryBuilder('g')
+      .where('g.user_id = :userId', { userId });
+    if (q.status) qb.andWhere('g.status = :status', { status: q.status });
+    if (q.level) qb.andWhere('g.engine_level = :level', { level: q.level });
+    if (q.reviewed !== undefined) {
+      qb.andWhere(q.reviewed ? 'g.review IS NOT NULL' : 'g.review IS NULL');
+    }
+    if (q.outcome === 'win')
+      qb.andWhere(WIN_SQL.replace(/user_color|result/g, 'g.$&'));
+    if (q.outcome === 'loss')
+      qb.andWhere(LOSS_SQL.replace(/user_color|result/g, 'g.$&'));
+    if (q.outcome === 'draw') qb.andWhere(`g.result = '1/2-1/2'`);
+    const [rows, total] = await qb
+      .orderBy('g.created_at', 'DESC')
+      .addOrderBy('g.id', 'ASC')
+      .take(q.limit ?? 20)
+      .skip(q.offset ?? 0)
+      .getManyAndCount();
     return { items: rows.map(toSummary), total };
   }
 
@@ -167,6 +204,18 @@ export class GamesService {
     if (!res.affected) throw new NotFoundException(ErrorCode.GameNotFound);
   }
 
+  /** Доигранная партия: опыт и активность. Короткие партии опыта не дают. */
+  private async recordFinished(game: Game): Promise<void> {
+    const won =
+      (game.userColor === 'w' && game.result === '1-0') ||
+      (game.userColor === 'b' && game.result === '0-1');
+    const xp =
+      game.moves.length >= MIN_PLIES_FOR_XP
+        ? 5 + (won ? game.engineLevel * 2 : 0)
+        : 0;
+    await this.activity.record(game.userId, { games: 1, xp });
+  }
+
   /** Чужая партия неотличима от несуществующей — 404. */
   private async findOwn(userId: string, id: string): Promise<Game> {
     const game = await this.games.findOne({ where: { id, userId } });
@@ -174,6 +223,8 @@ export class GamesService {
     return game;
   }
 }
+
+const MIN_PLIES_FOR_XP = 10;
 
 function buildPgn(chess: Chess, initialFen: string, result: string): string {
   chess.setHeader('Event', 'ChessPath');
