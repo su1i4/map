@@ -1,0 +1,11 @@
+node_modules
+.DS_Store
+e2e/shots
+dist
+.next
+.env
+.env.local
+.env.test
+*.tsbuildinfo
+frontend/public/engine
+frontend/next-env.d.ts

@@ -1,0 +1,14 @@
+{
+  "name": "chess-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs",
+    "test:stage2": "node stage2.mjs",
+    "test:stage3": "node stage3.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^26.2.0",
+    "chess.js": "1.4.0"
+  }
+}

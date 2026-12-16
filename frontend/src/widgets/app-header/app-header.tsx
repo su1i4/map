@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { logout, useSessionStore } from "@/entities/session";
+import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/cn";
+import { Logo } from "@/shared/ui/logo";
+
+const NAV = [
+  { href: "/puzzles", label: "Задачи" },
+  { href: "/play", label: "Игра" },
+  { href: "/analysis", label: "Анализ" },
+  { href: "/editor", label: "Редактор" },
+];
+
+export function AppHeader() {
+  const user = useSessionStore((s) => s.user);
+  const router = useRouter();
+  const pathname = usePathname();
+  const [leaving, setLeaving] = useState(false);
+
+  const onLogout = async () => {
+    setLeaving(true);
+    try {
+      await logout();
+    } finally {
+      router.replace("/login");
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-10 border-b border-line bg-paper/85 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="flex items-center gap-6">
+          <Logo href="/dashboard" />
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Разделы">
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-sm font-medium",
+                  pathname.startsWith(item.href) ? "bg-brand-100 text-brand-700" : "text-muted hover:text-ink",
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="flex items-center gap-3">
+          {user && (
+            <span className="hidden max-w-[180px] truncate text-sm font-medium text-muted sm:inline">
+              {user.displayName}
+            </span>
+          )}
+          <Button variant="secondary" onClick={onLogout} loading={leaving} className="h-9 px-4 text-sm">
+            Выйти
+          </Button>
+        </div>
+      </div>
+      <nav className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden" aria-label="Разделы">
+        {NAV.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={cn(
+              "shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium",
+              pathname.startsWith(item.href) ? "bg-brand-100 text-brand-700" : "text-muted",
+            )}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+    </header>
+  );
+}

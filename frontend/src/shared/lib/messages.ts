@@ -1,0 +1,39 @@
+/** Тексты ошибок по кодам API. Позже переедут в next-intl (ru/ky/en). */
+const ERROR_MESSAGES: Record<string, string> = {
+  EMAIL_TAKEN: "Этот email уже зарегистрирован",
+  INVALID_CREDENTIALS: "Неверный email или пароль",
+  ACCOUNT_LOCKED: "Слишком много неудачных попыток. Аккаунт временно заблокирован",
+  TOO_MANY_REQUESTS: "Слишком много запросов. Подождите минуту",
+  INVALID_EMAIL: "Некорректный email",
+  PASSWORD_TOO_SHORT: "Пароль должен быть не короче 8 символов",
+  PASSWORD_TOO_LONG: "Пароль слишком длинный (максимум 128 символов)",
+  PASSWORD_TOO_WEAK: "Пароль должен содержать буквы и цифры",
+  INVALID_PASSWORD: "Введите пароль",
+  INVALID_DISPLAY_NAME: "Имя должно быть от 2 до 50 символов",
+  VALIDATION_FAILED: "Проверьте правильность заполнения полей",
+  NETWORK_ERROR: "Нет соединения с сервером. Проверьте интернет",
+  SERVER_ERROR: "Ошибка сервера. Попробуйте позже",
+  UNAUTHORIZED: "Сессия истекла, войдите снова",
+  INVALID_FEN: "Некорректная позиция",
+  POSITION_IS_GAME_OVER: "В этой позиции партия уже закончена",
+  ILLEGAL_MOVE: "Нелегальный ход",
+  GAME_NOT_FOUND: "Партия не найдена",
+  GAME_FINISHED: "Партия уже закончена",
+  POSITIONS_LIMIT: "Достигнут лимит сохранённых позиций (500)",
+  INVALID_TITLE: "Введите название до 80 символов",
+  NO_PUZZLES: "Задач по этой теме пока нет",
+  ATTEMPT_FINISHED: "Эта задача уже завершена",
+  ATTEMPT_OUT_OF_SYNC: "Позиция рассинхронизировалась. Откройте задачу заново",
+  ATTEMPT_NOT_FOUND: "Задача не найдена",
+};
+
+export function errorMessage(code: string): string {
+  return ERROR_MESSAGES[code] ?? "Что-то пошло не так. Попробуйте ещё раз";
+}
+
+export function formatLockedUntil(iso: unknown): string | null {
+  if (typeof iso !== "string") return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+}
