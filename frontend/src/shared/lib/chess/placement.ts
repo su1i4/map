@@ -80,3 +80,12 @@ export function stateToFen(s: EditorState): string {
   const rights = (["K", "Q", "k", "q"] as const).filter((c) => s.castling[c]).join("") || "-";
   return sanitizeCastling(`${placementToBoard(s.placement)} ${s.turn} ${rights} - 0 1`);
 }
+
+/** Поставить фигуру ("wQ") на поле. Работает и для «учебных» позиций без королей. */
+export function putPiece(fen: string, square: string, piece: string): string {
+  const parts = fen.split(" ");
+  const p = placementFromFen(fen);
+  p[square] = piece;
+  parts[0] = placementToBoard(p);
+  return parts.join(" ");
+}

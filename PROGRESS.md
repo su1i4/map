@@ -21,16 +21,17 @@ cd frontend && npm run build && (PORT=3000 npx next start > /tmp/web.log 2>&1 &)
 - [x] Этап 3 — задачи (Lichess импорт, тренажёр, Glicko-2, задача дня)
 
 ## Этап 4 — обучение (СЕЙЧАС)
+Бэк готов (80 e2e). Контент: backend/seed/lessons/build-lessons.cjs → lessons.json → npm run lessons:seed. Роль: npm run user:role -- --email X --role admin
 Бэк:
-- [ ] Сущности: Level(0–6) → Course → Lesson (order, slug, title, isPremium, published) → steps jsonb; LessonProgress (user, lesson, status, score, completedAt, stepIndex); UserXp (xp)
-- [ ] Типы шагов (валидация на сервере class-validator/zod-подобно, позиции через chess.js):
+- [x] Сущности: Level(0–6) → Course → Lesson (order, slug, title, isPremium, published) → steps jsonb; LessonProgress (user, lesson, status, score, completedAt, stepIndex); UserXp (xp)
+- [x] Типы шагов (валидация на сервере class-validator/zod-подобно, позиции через chess.js):
   theory {text, fen?, arrows?, highlights?}; demo {fen, moves[], comments[]}; findMove {fen, solutions[], replies?, hint, explanation};
   choice {question, fen?, options[], correct}; clickSquares {fen, prompt, squares[]}; placePieces {fen, piece, targetSquares[]};
   playOut {fen, goal: 'mate'|'win'|'draw', maxMoves, engineLevel}; quiz = набор findMove/choice с порогом 70%
-- [ ] API: GET /learn (карта уровней с прогрессом), GET /learn/lessons/:slug, POST /learn/lessons/:id/steps/:i/check (проверка на сервере для findMove/choice/clickSquares/placePieces), POST /learn/lessons/:id/complete; открытие следующего урока
-- [ ] Админ: роль content_manager/admin (RolesGuard), CRUD курсов/уроков/шагов, publish, валидация позиций; CLI для назначения роли
-- [ ] Контент: уровень 0 (ходы фигур, шах/мат/пат, рокировка, взятие на проходе, превращение, ценность) и уровень 1 (мат в 1, линейный мат, защита от шаха, висящие фигуры, принципы дебюта) — 15–20 уроков в seed JSON, позиции проверить chess.js (+Stockfish для findMove)
-- [ ] e2e тесты
+- [x] API: GET /learn (карта уровней с прогрессом), GET /learn/lessons/:slug, POST /learn/lessons/:id/steps/:i/check (проверка на сервере для findMove/choice/clickSquares/placePieces), POST /learn/lessons/:id/complete; открытие следующего урока
+- [x] Админ: роль content_manager/admin (RolesGuard), CRUD курсов/уроков/шагов, publish, валидация позиций; CLI для назначения роли
+- [x] Контент: уровень 0 (ходы фигур, шах/мат/пат, рокировка, взятие на проходе, превращение, ценность) и уровень 1 (мат в 1, линейный мат, защита от шаха, висящие фигуры, принципы дебюта) — 15–20 уроков в seed JSON, позиции проверить chess.js (+Stockfish для findMove)
+- [x] e2e тесты
 Фронт:
 - [ ] /learn — карта уровней/курсов с прогрессом и замками
 - [ ] /learn/[slug] — плеер урока по шагам (все типы), прогресс-бар, XP, итог

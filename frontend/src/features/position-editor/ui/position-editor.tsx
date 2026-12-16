@@ -15,7 +15,7 @@ import {
   stateFromFen,
   stateToFen,
   type EditorState,
-} from "../model/editor-board";
+} from "@/shared/lib/chess/placement";
 
 const WHITE = ["wK", "wQ", "wR", "wB", "wN", "wP"];
 const BLACK = ["bK", "bQ", "bR", "bB", "bN", "bP"];

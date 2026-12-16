@@ -9,6 +9,7 @@ import { cn } from "@/shared/lib/cn";
 import { Logo } from "@/shared/ui/logo";
 
 const NAV = [
+  { href: "/learn", label: "Обучение" },
   { href: "/puzzles", label: "Задачи" },
   { href: "/play", label: "Игра" },
   { href: "/analysis", label: "Анализ" },

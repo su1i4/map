@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { START_FEN } from "@/shared/lib/chess/position";
-import { placementFromFen, possibleCastling, stateFromFen, stateToFen } from "./editor-board";
+import { placementFromFen, possibleCastling, stateFromFen, stateToFen } from "../placement";
 
 describe("редактор: FEN ↔ расстановка", () => {
   it("стартовая позиция туда-обратно", () => {

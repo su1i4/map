@@ -25,6 +25,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   ATTEMPT_FINISHED: "Эта задача уже завершена",
   ATTEMPT_OUT_OF_SYNC: "Позиция рассинхронизировалась. Откройте задачу заново",
   ATTEMPT_NOT_FOUND: "Задача не найдена",
+  LESSON_NOT_FOUND: "Урок не найден",
+  LESSON_LOCKED: "Этот урок пока закрыт — сначала пройдите предыдущий",
+  COURSE_NOT_FOUND: "Курс не найден",
+  SLUG_TAKEN: "Такой адрес (slug) уже занят",
+  INVALID_STEPS: "В шагах урока есть ошибка",
+  INVALID_SLUG: "Адрес: латиница, цифры и дефисы",
+  FORBIDDEN: "Нет доступа",
 };
 
 export function errorMessage(code: string): string {

@@ -7,11 +7,11 @@ import { RecentGames } from "./recent-games";
 export const metadata: Metadata = { title: "Кабинет" };
 
 const SECTIONS: { icon: string; title: string; text: string; href?: string }[] = [
+  { icon: "📘", title: "Обучение", text: "Уроки по уровням: от ходов фигур до матов и тактики", href: "/learn" },
   { icon: "🎯", title: "Задачи", text: "Тактика по темам: маты, вилки, связки, жертвы, эндшпиль. Свой рейтинг", href: "/puzzles" },
   { icon: "🤖", title: "Игра с движком", text: "10 уровней сложности и старт с любой позиции", href: "/play" },
   { icon: "🔍", title: "Анализ", text: "Оценка, лучшие линии, разбор партии и точность", href: "/analysis" },
   { icon: "♟️", title: "Редактор позиций", text: "Расставьте любую позицию и сыграйте или разберите её", href: "/editor" },
-  { icon: "📘", title: "Обучение", text: "Уроки по уровням: от ходов фигур до продвинутой стратегии" },
   { icon: "📈", title: "Прогресс", text: "Рейтинг, карта навыков и повтор ошибок" },
 ];
 

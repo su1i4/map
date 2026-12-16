@@ -1,0 +1,54 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { learnApi } from "@/entities/lesson/api";
+import type { LessonData } from "@/entities/lesson/types";
+import { LessonPlayer } from "@/features/lesson-player";
+import { ApiError } from "@/shared/api/errors";
+import { errorMessage } from "@/shared/lib/messages";
+import { ErrorAlert } from "@/shared/ui/alert";
+import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
+
+export function LessonPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const [state, setState] = useState<{ slug: string; lesson?: LessonData; error?: string } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    learnApi
+      .lesson(slug)
+      .then((lesson) => alive && setState({ slug, lesson }))
+      .catch((e) => alive && setState({ slug, error: errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR") }));
+    return () => {
+      alive = false;
+    };
+  }, [slug]);
+
+  if (!state || state.slug !== slug) return <FullScreenLoader />;
+  if (state.error || !state.lesson) {
+    return (
+      <div className="mx-auto max-w-md py-10">
+        <ErrorAlert>{state.error}</ErrorAlert>
+        <Link href="/learn" className="mt-4 inline-block font-semibold text-brand-600 hover:underline">
+          ← К карте обучения
+        </Link>
+      </div>
+    );
+  }
+  const l = state.lesson;
+  return (
+    <LessonPlayer
+      key={l.slug}
+      lesson={{
+        slug: l.slug,
+        title: l.title,
+        steps: l.steps,
+        xp: l.xp,
+        startStep: l.progress.status === "in_progress" ? l.progress.stepIndex : 0,
+        nextLesson: l.nextLesson,
+      }}
+    />
+  );
+}

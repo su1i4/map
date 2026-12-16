@@ -28,6 +28,8 @@ interface ChessBoardProps {
   arrows?: BoardArrow[];
   /** Дополнительная подсветка полей: поле → цвет (ошибка, подсказка) */
   highlights?: Record<string, string>;
+  /** Клик по полю, когда ходить нельзя (задания «отметь поля», «поставь фигуру») */
+  onSquareClick?: (square: string) => void;
   id?: string;
 }
 
@@ -47,6 +49,7 @@ export function ChessBoard({
   lastMove,
   arrows = [],
   highlights,
+  onSquareClick,
   id = "board",
 }: ChessBoardProps) {
   const chess = useMemo(() => {
@@ -138,6 +141,10 @@ export function ChessBoard({
           onPieceDrop: ({ sourceSquare, targetSquare }) =>
             targetSquare ? tryMove(sourceSquare, targetSquare) : false,
           onSquareClick: ({ square, piece }) => {
+            if (!canMoveNow && onSquareClick) {
+              onSquareClick(square);
+              return;
+            }
             if (selected && targets.some((m) => m.to === square)) {
               tryMove(selected, square);
               return;
