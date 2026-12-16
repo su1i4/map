@@ -5,7 +5,7 @@ import { START_FEN } from "@/shared/lib/chess/position";
 export function newStep(type: StepType): LessonStep {
   switch (type) {
     case "theory":
-      return { type, title: "", text: "Текст объяснения" };
+      return { type, text: "Текст объяснения" };
     case "demo":
       return { type, fen: START_FEN, moves: ["e2e4"], comments: [""] };
     case "findMove":
