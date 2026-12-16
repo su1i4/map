@@ -43,7 +43,7 @@ export function BoardBox({ children }: { children: ReactNode }) {
 }
 
 export const SQUARE_COLORS = {
-  selected: "rgba(47, 122, 74, 0.55)",
+  selected: "rgba(37, 99, 235, 0.5)",
   correct: "rgba(47, 122, 74, 0.6)",
   missing: "rgba(199, 154, 58, 0.75)",
   wrong: "rgba(220, 38, 38, 0.55)",
