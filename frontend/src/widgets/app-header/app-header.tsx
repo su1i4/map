@@ -52,6 +52,11 @@ export function AppHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-3">
+          {(user?.role === "admin" || user?.role === "content_manager") && (
+            <Link href="/admin/learn" className="hidden text-sm font-medium text-muted hover:text-ink sm:inline" data-testid="admin-link">
+              Админка
+            </Link>
+          )}
           {user && (
             <span className="hidden max-w-[180px] truncate text-sm font-medium text-muted sm:inline">
               {user.displayName}
