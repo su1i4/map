@@ -48,9 +48,11 @@ export class LearnService {
       Map<string, { course: Course; lessons: unknown[] }>
     >();
     for (const { lesson, course } of ordered) {
-      const lvl = levels.get(course.level) ?? new Map();
+      const lvl =
+        levels.get(course.level) ??
+        new Map<string, { course: Course; lessons: unknown[] }>();
       levels.set(course.level, lvl);
-      const entry = lvl.get(course.id) ?? { course, lessons: [] };
+      const entry = lvl.get(course.id) ?? { course, lessons: [] as unknown[] };
       lvl.set(course.id, entry);
       entry.lessons.push({
         id: lesson.id,

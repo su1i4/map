@@ -26,7 +26,11 @@
     "migration:run:prod": "typeorm -d dist/database/data-source.js migration:run",
     "puzzles:import": "ts-node --transpile-only src/puzzles/import/cli.ts",
     "puzzles:seed": "ts-node --transpile-only src/puzzles/import/cli.ts --file seed/puzzles-seed.csv --source seed",
-    "puzzles:import:prod": "node dist/puzzles/import/cli.js"
+    "puzzles:import:prod": "node dist/puzzles/import/cli.js",
+    "lessons:seed": "ts-node --transpile-only src/learn/seed-cli.ts",
+    "lessons:seed:prod": "node dist/learn/seed-cli.js",
+    "user:role": "ts-node --transpile-only src/users/role-cli.ts",
+    "user:role:prod": "node dist/users/role-cli.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

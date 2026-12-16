@@ -28,7 +28,10 @@ export const REFRESH_COOKIE_PATH = '/api/auth';
  */
 export const SESSION_HINT_COOKIE = 'hs';
 
-const authLimit = () => Number(process.env.AUTH_RATE_LIMIT ?? 10);
+const authLimit = () => {
+  const n = Number(process.env.AUTH_RATE_LIMIT);
+  return Number.isFinite(n) && n > 0 ? n : 10;
+};
 const AUTH_THROTTLE = { default: { limit: authLimit, ttl: 60_000 } };
 
 export interface AuthResponse {

@@ -14,7 +14,8 @@ describe('Rate limit (e2e)', () => {
   });
 
   afterAll(async () => {
-    process.env.AUTH_RATE_LIMIT = original;
+    if (original === undefined) delete process.env.AUTH_RATE_LIMIT;
+    else process.env.AUTH_RATE_LIMIT = original;
     await app.close();
   });
 
