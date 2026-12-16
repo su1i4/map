@@ -82,6 +82,11 @@ await page.screenshot({ path: `${OUT}/02-register-errors.png` });
 await clearAndType(page, pw[0], PASSWORD);
 await clearAndType(page, pw[1], PASSWORD);
 await page.click('button[type="submit"]');
+// После регистрации — выбор уровня (этап 5); «Пропустить» ведёт туда, куда шли
+u = await waitPath(page, "/onboarding");
+check("Регистрация → выбор уровня", u.pathname === "/onboarding");
+await page.waitForSelector('[data-testid="path-skip"]', { timeout: 8000 });
+await page.click('[data-testid="path-skip"]');
 u = await waitPath(page, "/dashboard");
 await page.waitForFunction(() => document.body.innerText.includes("Привет"), { timeout: 8000 }).catch(() => {});
 t = await text(page);
