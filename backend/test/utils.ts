@@ -12,10 +12,28 @@ export async function createTestApp(): Promise<INestApplication<App>> {
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   setupApp(app);
   await app.init();
+  await assertTestDatabase(app);
   return app;
 }
 
+/**
+ * Защита: тесты чистят таблицы, поэтому работаем только с базой *_test.
+ * Если из-за ошибки в окружении подхватится рабочая база — тесты упадут, а не сотрут данные.
+ */
+async function assertTestDatabase(app: INestApplication): Promise<void> {
+  const [{ db }] = await app
+    .get(DataSource)
+    .query<{ db: string }[]>('SELECT current_database() AS db');
+  if (!db.endsWith('_test')) {
+    await app.close();
+    throw new Error(
+      `Тесты запущены не на тестовой базе (${db}). Проверьте DATABASE_URL в .env.test`,
+    );
+  }
+}
+
 export async function resetDb(app: INestApplication): Promise<void> {
+  await assertTestDatabase(app);
   await app
     .get(DataSource)
     .query('TRUNCATE TABLE "refresh_tokens", "users" RESTART IDENTITY CASCADE');
