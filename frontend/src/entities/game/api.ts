@@ -3,12 +3,7 @@ import type { MoveClass } from "@/shared/lib/chess/eval";
 
 export type GameResult = "*" | "1-0" | "0-1" | "1/2-1/2";
 export type Termination =
-  | "checkmate"
-  | "stalemate"
-  | "threefold"
-  | "insufficient_material"
-  | "fifty_moves"
-  | "resignation";
+  "checkmate" | "stalemate" | "threefold" | "insufficient_material" | "fifty_moves" | "resignation";
 
 export interface SavedReview {
   depth: number;
@@ -16,6 +11,8 @@ export interface SavedReview {
   accuracyBlack: number;
   classes: MoveClass[];
   evals: number[];
+  /** Лучший ход движка перед каждым ходом — для повтора ошибок */
+  bestMoves?: (string | null)[];
 }
 
 export interface Game {
@@ -32,6 +29,13 @@ export interface Game {
   createdAt: string;
   updatedAt: string;
   finishedAt: string | null;
+}
+
+export interface GameFilters {
+  outcome?: "win" | "loss" | "draw";
+  status?: "active" | "finished";
+  level?: number;
+  reviewed?: boolean;
 }
 
 export interface GameSummary {
@@ -52,8 +56,11 @@ export const gamesApi = {
   create: (body: { engineLevel: number; userColor: "w" | "b"; initialFen?: string }) =>
     apiFetch<Game>("/games", { method: "POST", body }),
   get: (id: string) => apiFetch<Game>(`/games/${id}`),
-  list: (limit = 10, offset = 0) =>
-    apiFetch<{ items: GameSummary[]; total: number }>(`/games?limit=${limit}&offset=${offset}`),
+  list: (limit = 10, offset = 0, filters: GameFilters = {}) => {
+    const q = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    for (const [k, v] of Object.entries(filters)) if (v !== undefined && v !== "") q.set(k, String(v));
+    return apiFetch<{ items: GameSummary[]; total: number }>(`/games?${q}`);
+  },
   updateMoves: (id: string, moves: string[]) =>
     apiFetch<Game>(`/games/${id}/moves`, { method: "PUT", body: { moves } }),
   resign: (id: string) => apiFetch<Game>(`/games/${id}/resign`, { method: "POST" }),

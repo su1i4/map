@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import type { Difficulty } from "@/entities/puzzle/api";
 import { themeName } from "@/entities/puzzle/themes";
+import { FavoriteButton } from "@/features/favorite-toggle";
 import { TrainerView, usePuzzleTrainer, type TrainerMode } from "@/features/puzzle-trainer";
 
 const DIFFICULTIES: Difficulty[] = ["easiest", "easier", "normal", "harder", "hardest"];
@@ -38,7 +39,15 @@ export function TrainPage() {
   return (
     <>
       <h1 className="sr-only">{title}</h1>
-      <TrainerView t={trainer} title={title} />
+      <TrainerView
+        t={trainer}
+        title={title}
+        extra={
+          trainer.started && (
+            <FavoriteButton key={trainer.started.puzzle.id} kind="puzzle" refId={trainer.started.puzzle.id} />
+          )
+        }
+      />
     </>
   );
 }

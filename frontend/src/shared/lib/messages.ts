@@ -32,6 +32,16 @@ const ERROR_MESSAGES: Record<string, string> = {
   INVALID_STEPS: "В шагах урока есть ошибка",
   INVALID_SLUG: "Адрес: латиница, цифры и дефисы",
   FORBIDDEN: "Нет доступа",
+  REVIEW_NOT_FOUND: "Карточка повторения не найдена",
+  REVIEW_NOT_DUE: "Эту ошибку пока рано повторять",
+  REVIEW_USE_PUZZLE_FLOW: "Задачу нужно решить в тренажёре",
+  FAVORITE_TARGET_NOT_FOUND: "Объект не найден — возможно, он удалён",
+  FAVORITES_LIMIT: "Достигнут лимит избранного (5000)",
+  COLLECTION_NOT_FOUND: "Коллекция не найдена",
+  COLLECTIONS_LIMIT: "Достигнут лимит коллекций (50)",
+  FAVORITE_NOT_FOUND: "Не найдено в избранном",
+  HINT_NOT_ALLOWED: "В тесте уровня подсказки недоступны",
+  PLACEMENT_NOT_ACTIVE: "Тест уровня не начат",
 };
 
 export function errorMessage(code: string): string {

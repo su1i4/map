@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { gamesApi } from "@/entities/game/api";
 import { AnalysisView, useAnalysis } from "@/features/analysis";
+import { FavoriteButton } from "@/features/favorite-toggle";
 import { validatePosition } from "@/shared/lib/chess/position";
 import { useEngine } from "@/shared/lib/engine/use-engine";
 import { ErrorAlert } from "@/shared/ui/alert";
@@ -43,6 +44,16 @@ export function AnalysisPage() {
     <div className="flex flex-col gap-4">
       <h1 className="sr-only">Анализ позиции</h1>
       {notice && <ErrorAlert>{notice}</ErrorAlert>}
+      {a.game && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card px-4 py-2 text-sm">
+          <span className="text-muted">
+            Партия с ботом · уровень {a.game.engineLevel} · {new Date(a.game.createdAt).toLocaleDateString("ru-RU")}
+          </span>
+          <span className="ml-auto">
+            <FavoriteButton key={a.game.id} kind="game" refId={a.game.id} compact />
+          </span>
+        </div>
+      )}
       <AnalysisView a={a} engineStatus={status} onRestartEngine={restart} />
     </div>
   );

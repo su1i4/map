@@ -2,12 +2,8 @@
 
 import { Chess } from "chess.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  puzzlesApi,
-  type Difficulty,
-  type MoveResult,
-  type StartedPuzzle,
-} from "@/entities/puzzle/api";
+import { puzzlesApi, type Difficulty, type MoveResult, type StartedPuzzle } from "@/entities/puzzle/api";
+import { notifyProgress } from "@/entities/progress/api";
 import { ApiError } from "@/shared/api/errors";
 import { playMoveSound, soundForSan } from "@/shared/lib/chess/sound";
 import { errorMessage } from "@/shared/lib/messages";
@@ -16,7 +12,12 @@ import type { BoardMove } from "@/shared/ui/chess/chess-board";
 export type TrainerMode =
   | { kind: "rated"; difficulty: Difficulty }
   | { kind: "theme"; themes: string[]; difficulty: Difficulty }
-  | { kind: "daily" };
+  | { kind: "daily" }
+  /** Свой источник задач (повтор ошибок, тест уровня): key меняется — грузим заново */
+  | { kind: "custom"; key: string };
+
+/** Загрузчик задачи для режима custom. null — задач больше нет. */
+export type PuzzleLoader = () => Promise<StartedPuzzle | null>;
 
 export type Phase =
   | "loading"
@@ -32,7 +33,11 @@ const SETUP_DELAY = 600;
 const REPLY_DELAY = 400;
 const SOLUTION_STEP = 700;
 
-export function usePuzzleTrainer(mode: TrainerMode) {
+export function usePuzzleTrainer(mode: TrainerMode, loader?: PuzzleLoader) {
+  const loaderRef = useRef(loader);
+  useEffect(() => {
+    loaderRef.current = loader;
+  });
   const [started, setStarted] = useState<StartedPuzzle | null>(null);
   /** Сыгранные ходы (UCI), начиная с подводки */
   const [moves, setMoves] = useState<string[]>([]);
@@ -41,7 +46,10 @@ export function usePuzzleTrainer(mode: TrainerMode) {
   const [wrongMove, setWrongMove] = useState<string | null>(null);
   const [solution, setSolution] = useState<string[] | null>(null);
   const [showingSolution, setShowingSolution] = useState(false);
-  const [ratingChange, setRatingChange] = useState<{ before: number; after: number } | null>(null);
+  const [ratingChange, setRatingChange] = useState<{
+    before: number;
+    after: number;
+  } | null>(null);
   const [hintSquare, setHintSquare] = useState<string | null>(null);
   const [rated, setRated] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,18 +71,18 @@ export function usePuzzleTrainer(mode: TrainerMode) {
     const chess = new Chess(started.puzzle.fen);
     let last: { from: string; to: string } | null = null;
     for (const uci of moves) {
-      const m = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      const m = chess.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci[4],
+      });
       last = { from: m.from, to: m.to };
     }
     return { fen: chess.fen(), lastMove: last, turn: chess.turn() };
   }, [started, moves]);
 
   /** Цвет решающего: тот, кто ходит после подводки */
-  const solverColor: "w" | "b" | null = started
-    ? started.puzzle.fen.split(" ")[1] === "w"
-      ? "b"
-      : "w"
-    : null;
+  const solverColor: "w" | "b" | null = started ? (started.puzzle.fen.split(" ")[1] === "w" ? "b" : "w") : null;
 
   const modeKey = JSON.stringify(mode);
   const load = useCallback(async () => {
@@ -90,14 +98,25 @@ export function usePuzzleTrainer(mode: TrainerMode) {
     try {
       const m = JSON.parse(modeKey) as TrainerMode;
       const next =
-        m.kind === "daily"
-          ? await puzzlesApi.startDaily()
-          : await puzzlesApi.next(
-              m.kind === "theme"
-                ? { mode: "theme", themes: m.themes, difficulty: m.difficulty }
-                : { mode: "rated", difficulty: m.difficulty },
-            );
+        m.kind === "custom"
+          ? await (loaderRef.current ?? (() => Promise.resolve(null)))()
+          : m.kind === "daily"
+            ? await puzzlesApi.startDaily()
+            : await puzzlesApi.next(
+                m.kind === "theme"
+                  ? {
+                      mode: "theme",
+                      themes: m.themes,
+                      difficulty: m.difficulty,
+                    }
+                  : { mode: "rated", difficulty: m.difficulty },
+              );
       if (my !== token.current) return;
+      if (!next) {
+        setStarted(null);
+        setPhase("empty");
+        return;
+      }
       setStarted(next);
       setRated(next.rated);
       setMoves([]);
@@ -127,6 +146,7 @@ export function usePuzzleTrainer(mode: TrainerMode) {
 
   const finish = (res: MoveResult) => {
     setRatingChange(res.rating);
+    notifyProgress();
     if (res.solved) {
       setPhase("solved");
       setStreak((s) => s + 1);
@@ -145,7 +165,11 @@ export function usePuzzleTrainer(mode: TrainerMode) {
       const chess = new Chess(position.fen);
       let san: string;
       try {
-        san = chess.move({ from: move.from, to: move.to, promotion: move.promotion }).san;
+        san = chess.move({
+          from: move.from,
+          to: move.to,
+          promotion: move.promotion,
+        }).san;
       } catch {
         return false;
       }
@@ -218,11 +242,14 @@ export function usePuzzleTrainer(mode: TrainerMode) {
     // убираем ошибочный ход, если он был
     setMoves((ms) => (hadWrongMove ? ms.slice(0, -1) : ms));
     solution.forEach((uci, i) => {
-      later(() => {
-        if (my !== token.current) return;
-        setMoves((ms) => [...ms, uci]);
-        playMoveSound("move");
-      }, SOLUTION_STEP * (i + 1));
+      later(
+        () => {
+          if (my !== token.current) return;
+          setMoves((ms) => [...ms, uci]);
+          playMoveSound("move");
+        },
+        SOLUTION_STEP * (i + 1),
+      );
     });
   }, [solution, showingSolution, wrongMove]);
 

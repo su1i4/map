@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { learnApi } from "@/entities/lesson/api";
+import { notifyProgress } from "@/entities/progress/api";
 import {
   INTERACTIVE,
   type CompleteResult,
@@ -34,6 +35,8 @@ interface Props {
   /** preview — для админки: без сохранения прогресса и без начисления XP */
   mode?: "live" | "preview";
   onExit?: () => void;
+  /** Кнопки в шапке урока (например, «В избранное») */
+  headerExtra?: ReactNode;
 }
 
 interface StepResult {
@@ -41,7 +44,7 @@ interface StepResult {
   correct: boolean;
 }
 
-export function LessonPlayer({ lesson, mode = "live", onExit }: Props) {
+export function LessonPlayer({ lesson, mode = "live", onExit, headerExtra }: Props) {
   const total = lesson.steps.length;
   const [index, setIndex] = useState(Math.min(lesson.startStep ?? 0, total - 1));
   const [results, setResults] = useState<(StepResult | null)[]>(() => lesson.steps.map(() => null));
@@ -92,6 +95,7 @@ export function LessonPlayer({ lesson, mode = "live", onExit }: Props) {
     try {
       const res = await learnApi.complete(lesson.slug, answers);
       setFinished(res);
+      notifyProgress();
       playMoveSound(res.passed ? "end" : "move");
     } catch (e) {
       setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
@@ -146,6 +150,7 @@ export function LessonPlayer({ lesson, mode = "live", onExit }: Props) {
         <span className="text-sm tabular-nums text-muted" data-testid="step-counter">
           {index + 1}/{total}
         </span>
+        {headerExtra}
       </div>
 
       <h1 className="text-sm font-semibold uppercase tracking-wide text-muted">{lesson.title}</h1>
@@ -177,7 +182,7 @@ export function LessonPlayer({ lesson, mode = "live", onExit }: Props) {
   );
 }
 
-function StepView({ step, onResult }: { step: LessonStep; onResult: (a: StepAnswer, ok: boolean) => void }) {
+export function StepView({ step, onResult }: { step: LessonStep; onResult: (a: StepAnswer, ok: boolean) => void }) {
   switch (step.type) {
     case "theory":
       return <TheoryStep step={step} />;
@@ -220,6 +225,14 @@ function ResultScreen({
         <span className={cn("font-semibold", result.passed ? "text-brand-700" : "text-danger")}>{result.score}%</span>
         {!result.passed && " (нужно 70%)"}
       </p>
+      {mode === "live" && result.correct < result.total && (
+        <p className="text-sm text-muted" data-testid="mistakes-to-review">
+          Ошибки из урока попадут в{" "}
+          <Link href="/review" className="font-semibold text-brand-600 hover:underline">
+            повтор ошибок
+          </Link>
+        </p>
+      )}
       {result.xpGained > 0 && (
         <p className="rounded-full bg-gold/20 px-4 py-1 text-sm font-semibold text-ink" data-testid="xp-gained">
           +{result.xpGained} XP · всего {result.xp}

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { learnApi } from "@/entities/lesson/api";
 import type { LessonData } from "@/entities/lesson/types";
+import { FavoriteButton } from "@/features/favorite-toggle";
 import { LessonPlayer } from "@/features/lesson-player";
 import { ApiError } from "@/shared/api/errors";
 import { errorMessage } from "@/shared/lib/messages";
@@ -41,6 +42,7 @@ export function LessonPage() {
   return (
     <LessonPlayer
       key={l.slug}
+      headerExtra={<FavoriteButton kind="lesson" refId={l.id} compact />}
       lesson={{
         slug: l.slug,
         title: l.title,

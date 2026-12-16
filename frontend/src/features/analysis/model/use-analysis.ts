@@ -226,6 +226,7 @@ export function useAnalysis(engine: UciEngine | null, engineReady: boolean) {
             accuracyBlack: res.accuracyBlack ?? 0,
             classes: res.moves.map((m) => m.cls),
             evals: res.moves.map((m) => Math.round(m.whiteCp)),
+            bestMoves: res.moves.map((m) => m.bestMove),
           })
           .catch(() => undefined);
       }

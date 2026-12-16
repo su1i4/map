@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ChessboardProvider, Chessboard, SparePiece } from "react-chessboard";
 import { positionsApi, type SavedPosition } from "@/entities/position/api";
+import { favoritesApi } from "@/entities/progress/api";
+import { FavoriteButton } from "@/features/favorite-toggle";
 import { SavePositionDialog } from "@/entities/position/ui/save-position-dialog";
 import { EMPTY_BOARD_FEN, START_FEN, validatePosition } from "@/shared/lib/chess/position";
 import { copyText } from "@/shared/lib/clipboard";
@@ -29,6 +31,8 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
   const [fenError, setFenError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<SavedPosition[] | null>(null);
+  /** id позиций в избранном (одна проверка на весь список) */
+  const [favs, setFavs] = useState<Set<string> | null>(null);
   const toast = useToast();
 
   const fen = stateToFen(state);
@@ -40,8 +44,15 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
     let alive = true;
     positionsApi
       .list()
-      .then((list) => alive && setSaved(list))
-      .catch(() => alive && setSaved([]));
+      .then(async (list) => {
+        if (!alive) return;
+        setSaved(list);
+        const ids = list.map((p) => p.id);
+        const found: string[] = [];
+        for (let i = 0; i < ids.length; i += 100) found.push(...(await favoritesApi.check("position", ids.slice(i, i + 100))));
+        if (alive) setFavs(new Set(found));
+      })
+      .catch(() => alive && setSaved((s) => s ?? []));
     return () => {
       alive = false;
     };
@@ -238,6 +249,15 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
                   >
                     {p.title}
                   </button>
+                  {favs && (
+                    <FavoriteButton
+                      kind="position"
+                      refId={p.id}
+                      initial={favs.has(p.id)}
+                      compact
+                      className="size-8 rounded-lg"
+                    />
+                  )}
                   <button
                     type="button"
                     aria-label={`Удалить «${p.title}»`}

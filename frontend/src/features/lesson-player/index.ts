@@ -1,1 +1,1 @@
-export { LessonPlayer, type PlayerLesson } from "./ui/lesson-player";
+export { LessonPlayer, StepView, type PlayerLesson } from "./ui/lesson-player";
