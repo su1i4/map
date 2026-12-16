@@ -317,11 +317,12 @@ describe('Learn (e2e)', () => {
       );
       expect(count).toBe('20');
 
+      // админ видит все уроки: уроки с матом против движка тут не пройти, а следующие за ними иначе закрыты
       const slugs = data.courses.flatMap((c) => c.lessons.map((l) => l.slug));
       for (const slug of slugs) {
         const lesson = await http()
           .get(`/api/learn/lessons/${slug}`)
-          .set(as(user))
+          .set(as(admin))
           .expect(200);
         const steps = (lesson.body as { steps: LessonStep[] }).steps;
         const answers = steps.map((st) => {
@@ -343,7 +344,7 @@ describe('Learn (e2e)', () => {
         });
         const res = await http()
           .post(`/api/learn/lessons/${slug}/complete`)
-          .set(as(user))
+          .set(as(admin))
           .send({ answers })
           .expect(200);
         const body = res.body as {
