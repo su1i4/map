@@ -1,0 +1,28 @@
+export const auth = {
+  email: ["Email", "Email", "Email"],
+  password: ["Пароль", "Сырсөз", "Password"],
+  name: ["Имя", "Аты", "Name"],
+  namePlaceholder: ["Как к вам обращаться", "Сизге кантип кайрылалы", "What should we call you"],
+  passwordHint: ["Минимум 8 символов, буквы и цифры", "Кеминде 8 белги, тамга жана сан", "At least 8 characters, letters and digits"],
+  confirmPassword: ["Повторите пароль", "Сырсөздү кайталаңыз", "Repeat password"],
+  signIn: ["Войти", "Кирүү", "Sign in"],
+  signUp: ["Зарегистрироваться", "Катталуу", "Sign up"],
+  signOut: ["Выйти", "Чыгуу", "Sign out"],
+  createAccount: ["Создать аккаунт", "Аккаунт түзүү", "Create account"],
+  noAccount: ["Нет аккаунта?", "Аккаунтуңуз жокпу?", "No account?"],
+  haveAccount: ["Уже есть аккаунт?", "Аккаунтуңуз барбы?", "Already have an account?"],
+  lockedUntil: ["до {time}", "{time} чейин", "until {time}"],
+  loginTitle: ["С возвращением", "Кайра кош келиңиз", "Welcome back"],
+  loginSubtitle: ["Войдите, чтобы продолжить обучение", "Окууну улантуу үчүн кириңиз", "Sign in to continue learning"],
+  registerTitle: ["Создайте аккаунт", "Аккаунт түзүңүз", "Create an account"],
+  registerSubtitle: [
+    "Бесплатно. Прогресс сохраняется на всех устройствах",
+    "Акысыз. Жетишкендиктер бардык түзмөктөрдө сакталат",
+    "Free. Your progress syncs across all devices",
+  ],
+  quote: [
+    "«Помогают не правила, а понимание. Каждая задача — шаг к тому, чтобы видеть доску иначе.»",
+    "«Эрежелер эмес, түшүнүк жардам берет. Ар бир тапшырма — тактаны башкача көрүүгө карай кадам.»",
+    "“It's understanding, not rules, that helps. Every puzzle is a step towards seeing the board differently.”",
+  ],
+} as const;

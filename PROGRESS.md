@@ -49,7 +49,15 @@ cd frontend && npm run build && (PORT=3000 npx next start > /tmp/web.log 2>&1 &)
 - [x] Аналитика: карта навыков, точность по стадиям, рекомендации; XP, уровни, серии, 24 достижения
 - [x] Тест уровня при регистрации (онбординг)
 
-## Этап 6 — план (СЛЕДУЮЩИЙ)
+## Этап 6 — В РАБОТЕ
+Сделано: бэкенд подписки (src/billing, 10 e2e), фронт тарифов/оплаты/промокодов/лимитов, инфраструктура i18n.
+i18n: next-intl без префикса в URL, язык в cookie NEXT_LOCALE (src/i18n/request.ts), корневой layout: Suspense → IntlRoot.
+Тексты: src/i18n/catalog/*.ts, каждая строка — тройка [ru, ky, en] (TS не даст пропустить перевод).
+Ошибки API: useErrorText() из shared/lib/messages. Даты: useLocaleTag(). Переключатель: features/locale-switcher.
+Перевод экранов по одному; legacy errorMessage() удалить, когда grep ничего не найдёт.
+Админка (уроки, промокоды) и содержимое уроков из базы — только русский (осознанно).
+
+## Этап 6 — план
 - i18n: next-intl, ru/ky/en, переключатель языка, messages.ts → файлы переводов; бэк отдаёт коды (уже)
 - Подписка: plans (free/premium), subscriptions (user, plan, status, periodEnd), лимиты Free (задачи в день, разборы партий в день, уроки уровней 3+ premium), промокоды (код, скидка/дни, лимит использований, срок)
 - PaymentProvider интерфейс + MockProvider (checkout → webhook подтверждения), страница тарифов, /billing; e2e

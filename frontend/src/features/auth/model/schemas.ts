@@ -1,37 +1,31 @@
 import { z } from "zod";
 
-/** Те же правила, что на бэке (RegisterDto/LoginDto). */
-const email = z
-  .string()
-  .trim()
-  .min(1, "Введите email")
-  .max(254, "Некорректный email")
-  .pipe(z.email("Некорректный email"));
+/**
+ * Те же правила, что на бэке (RegisterDto/LoginDto).
+ * Сообщения — коды ошибок: текст на нужном языке подставляет форма (catalog.errors).
+ */
+const email = z.string().trim().min(1, "EMAIL_REQUIRED").max(254, "INVALID_EMAIL").pipe(z.email("INVALID_EMAIL"));
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1, "Введите пароль").max(128, "Пароль слишком длинный"),
+  password: z.string().min(1, "INVALID_PASSWORD").max(128, "PASSWORD_TOO_LONG"),
 });
 
 export const registerSchema = z
   .object({
-    displayName: z
-      .string()
-      .trim()
-      .min(2, "Имя должно быть от 2 до 50 символов")
-      .max(50, "Имя должно быть от 2 до 50 символов"),
+    displayName: z.string().trim().min(2, "INVALID_DISPLAY_NAME").max(50, "INVALID_DISPLAY_NAME"),
     email,
     password: z
       .string()
-      .min(8, "Пароль должен быть не короче 8 символов")
-      .max(128, "Пароль слишком длинный (максимум 128 символов)")
-      .regex(/\p{L}/u, "Пароль должен содержать буквы и цифры")
-      .regex(/\d/, "Пароль должен содержать буквы и цифры"),
-    confirmPassword: z.string().min(1, "Повторите пароль"),
+      .min(8, "PASSWORD_TOO_SHORT")
+      .max(128, "PASSWORD_TOO_LONG")
+      .regex(/\p{L}/u, "PASSWORD_TOO_WEAK")
+      .regex(/\d/, "PASSWORD_TOO_WEAK"),
+    confirmPassword: z.string().min(1, "CONFIRM_REQUIRED"),
   })
   .refine((v) => v.password === v.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Пароли не совпадают",
+    message: "PASSWORDS_MISMATCH",
   });
 
 export type LoginValues = z.infer<typeof loginSchema>;

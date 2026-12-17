@@ -1,0 +1,21 @@
+/** Общие слова и кнопки. */
+export const common = {
+  appName: ["ChessPath", "ChessPath", "ChessPath"],
+  loading: ["Загрузка…", "Жүктөлүүдө…", "Loading…"],
+  retry: ["Попробовать ещё раз", "Кайра аракет кылуу", "Try again"],
+  save: ["Сохранить", "Сактоо", "Save"],
+  cancel: ["Отмена", "Жокко чыгаруу", "Cancel"],
+  close: ["Закрыть", "Жабуу", "Close"],
+  delete: ["Удалить", "Өчүрүү", "Delete"],
+  back: ["Назад", "Артка", "Back"],
+  next: ["Дальше →", "Кийинки →", "Next →"],
+  showMore: ["Показать ещё", "Дагы көрсөтүү", "Show more"],
+  hide: ["Скрыть", "Жашыруу", "Hide"],
+  all: ["Все", "Баары", "All"],
+  language: ["Язык", "Тил", "Language"],
+  home: ["На главную", "Башкы бетке", "Home"],
+  white: ["Белые", "Агы", "White"],
+  black: ["Чёрные", "Карасы", "Black"],
+  notFoundTitle: ["Страница не найдена", "Барак табылган жок", "Page not found"],
+  notFoundText: ["Похоже, этот ход невозможен.", "Мындай жүрүшкө болбойт окшойт.", "Looks like this move is impossible."],
+} as const;
