@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { cn } from "@/shared/lib/cn";
 
@@ -25,6 +26,7 @@ export function MoveList({
   marks,
   className,
 }: Props) {
+  const t = useTranslations("analysis");
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
@@ -65,7 +67,7 @@ export function MoveList({
   return (
     <div className={cn("overflow-y-auto text-sm", className)} data-testid="move-list">
       {rows.length === 0 ? (
-        <p className="px-2 py-3 text-muted">Ходов пока нет</p>
+        <p className="px-2 py-3 text-muted">{t("noMoves")}</p>
       ) : (
         <ol className="grid grid-cols-[2.5rem_1fr_1fr] gap-y-0.5">
           {rows.map((r) => (

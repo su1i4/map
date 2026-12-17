@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { MoveTree, TreeNode } from "@/shared/lib/chess/move-tree";
 import { cn } from "@/shared/lib/cn";
@@ -15,6 +16,7 @@ interface Props {
 
 /** Ходы с вариантами: главная линия крупно, варианты в скобках. */
 export function TreeView({ tree, currentId, onSelect, review }: Props) {
+  const t = useTranslations("analysis");
   const activeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "nearest" });
@@ -95,7 +97,7 @@ export function TreeView({ tree, currentId, onSelect, review }: Props) {
   const content = renderLine(tree.rootId, true, 0);
   return (
     <div className="leading-7" data-testid="tree-view">
-      {content.length ? content : <p className="text-sm text-muted">Сделайте ход на доске</p>}
+      {content.length ? content : <p className="text-sm text-muted">{t("makeMove")}</p>}
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { billing } from "./billing";
 import { learn } from "./learn";
 import { review } from "./review";
 import { onboarding } from "./onboarding";
+import { analysis } from "./analysis";
 import type { Catalog } from "./types";
 
 /**
@@ -41,4 +42,5 @@ export const catalog = {
   learn,
   review,
   onboarding,
+  analysis,
 } satisfies Catalog;

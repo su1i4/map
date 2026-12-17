@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { cn } from "@/shared/lib/cn";
 
 interface EvalBarProps {
@@ -10,6 +11,7 @@ interface EvalBarProps {
 
 /** Вертикальная шкала оценки: белая часть — шансы белых. */
 export function EvalBar({ whiteWin, label, orientation = "white", className }: EvalBarProps) {
+  const t = useTranslations("analysis");
   const white = Math.min(100, Math.max(0, whiteWin));
   const flipped = orientation === "black";
   const whiteAhead = white >= 50;
@@ -22,7 +24,7 @@ export function EvalBar({ whiteWin, label, orientation = "white", className }: E
         className,
       )}
       role="meter"
-      aria-label="Оценка позиции"
+      aria-label={t("evalBar")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(white)}

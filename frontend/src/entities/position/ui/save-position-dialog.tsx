@@ -1,8 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ApiError } from "@/shared/api/errors";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { Button } from "@/shared/ui/button";
 import { TextField } from "@/shared/ui/text-field";
 import { positionsApi, type SavedPosition } from "../api";
@@ -14,6 +15,9 @@ interface Props {
 }
 
 export function SavePositionDialog({ fen, onClose, onSaved }: Props) {
+  const t = useTranslations("analysis");
+  const tc = useTranslations("common");
+  const errText = useErrorText();
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -21,24 +25,24 @@ export function SavePositionDialog({ fen, onClose, onSaved }: Props) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return setError("Введите название");
+    if (!title.trim()) return setError(t("enterTitle"));
     setSaving(true);
     try {
       onSaved(await positionsApi.create({ fen, title: title.trim(), note: note.trim() || undefined }));
       onClose();
     } catch (err) {
-      setError(errorMessage(err instanceof ApiError ? err.code : "UNKNOWN_ERROR"));
+      setError(errText(err instanceof ApiError ? err.code : "UNKNOWN_ERROR"));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-30 grid place-items-center bg-black/40 p-4" role="dialog" aria-label="Сохранить позицию">
+    <div className="fixed inset-0 z-30 grid place-items-center bg-black/40 p-4" role="dialog" aria-label={t("savePosition")}>
       <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-3 rounded-2xl bg-card p-5 shadow-2xl">
-        <h2 className="text-lg font-bold text-ink">Сохранить позицию</h2>
+        <h2 className="text-lg font-bold text-ink">{t("savePosition")}</h2>
         <TextField
-          label="Название"
+          label={t("name")}
           value={title}
           maxLength={80}
           autoFocus
@@ -47,20 +51,20 @@ export function SavePositionDialog({ fen, onClose, onSaved }: Props) {
             setError(null);
           }}
           error={error ?? undefined}
-          placeholder="Например: Мат ладьёй"
+          placeholder={t("namePlaceholder")}
         />
         <TextField
-          label="Заметка (необязательно)"
+          label={t("note")}
           value={note}
           maxLength={500}
           onChange={(e) => setNote(e.target.value)}
         />
         <div className="mt-1 flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
-            Отмена
+            {tc("cancel")}
           </Button>
           <Button type="submit" loading={saving}>
-            Сохранить
+            {tc("save")}
           </Button>
         </div>
       </form>

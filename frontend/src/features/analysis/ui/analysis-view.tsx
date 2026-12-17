@@ -1,6 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { UpgradeNotice } from "@/entities/billing/ui/upgrade-notice";
+import { useErrorText } from "@/shared/lib/messages";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SavePositionDialog } from "@/entities/position/ui/save-position-dialog";
@@ -18,7 +20,7 @@ import { EngineLines } from "./engine-lines";
 import { ImportDialog } from "./import-dialog";
 import { ReviewPanel } from "./review-panel";
 import { TreeView } from "./tree-view";
-import { ClassBadge, CLASS_META } from "./move-classes";
+import { ClassBadge } from "./move-classes";
 
 interface Props {
   a: ReturnType<typeof useAnalysis>;
@@ -27,6 +29,16 @@ interface Props {
 }
 
 export function AnalysisView({ a, engineStatus, onRestartEngine }: Props) {
+  const t = useTranslations("analysis");
+  const errText = useErrorText();
+  const reviewErrorText = (code: string | null) =>
+    !code
+      ? null
+      : code === "REVIEW_ABORTED"
+        ? t("reviewAborted")
+        : code === "REVIEW_ENGINE_FAILED"
+          ? t("reviewEngineFailed")
+          : errText(code);
   const [dialog, setDialog] = useState<"import" | "save" | null>(null);
   const toast = useToast();
   const { nav } = a;
@@ -65,13 +77,13 @@ export function AnalysisView({ a, engineStatus, onRestartEngine }: Props) {
       : [];
 
   const copy = async (text: string, what: string) => {
-    toast.show((await copyText(text)) ? `${what} скопирован` : "Не удалось скопировать");
+    toast.show((await copyText(text)) ? t("copied", { what }) : t("copyFailed"));
   };
   const pgnHeaders: Record<string, string> = {};
   if (a.game) {
     pgnHeaders.Result = a.game.result;
-    pgnHeaders.White = a.game.userColor === "w" ? "Вы" : `Бот ${a.game.engineLevel}`;
-    pgnHeaders.Black = a.game.userColor === "b" ? "Вы" : `Бот ${a.game.engineLevel}`;
+    pgnHeaders.White = a.game.userColor === "w" ? t("you") : t("bot", { level: a.game.engineLevel });
+    pgnHeaders.Black = a.game.userColor === "b" ? t("you") : t("bot", { level: a.game.engineLevel });
   }
   const encodedFen = encodeURIComponent(a.fen);
 
@@ -93,22 +105,22 @@ export function AnalysisView({ a, engineStatus, onRestartEngine }: Props) {
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-5 gap-2" role="toolbar" aria-label="Навигация по ходам">
-          <NavButton label="В начало" onClick={nav.start}>⏮</NavButton>
-          <NavButton label="Назад" onClick={nav.prev}>◀</NavButton>
-          <NavButton label="Вперёд" onClick={nav.next}>▶</NavButton>
-          <NavButton label="В конец" onClick={nav.end}>⏭</NavButton>
-          <NavButton label="Перевернуть доску" onClick={a.flip}>⇅</NavButton>
+        <div className="mt-3 grid grid-cols-5 gap-2" role="toolbar" aria-label={t("navLabel")}>
+          <NavButton label={t("toStart")} onClick={nav.start}>⏮</NavButton>
+          <NavButton label={t("prev")} onClick={nav.prev}>◀</NavButton>
+          <NavButton label={t("next")} onClick={nav.next}>▶</NavButton>
+          <NavButton label={t("toEnd")} onClick={nav.end}>⏭</NavButton>
+          <NavButton label={t("flip")} onClick={a.flip}>⇅</NavButton>
         </div>
 
         {currentReview && (
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm" data-testid="move-verdict">
             <ClassBadge cls={currentReview.cls} />
             <span className="font-semibold text-ink">
-              {a.current.san} — {CLASS_META[currentReview.cls].label.toLowerCase()}
+              {a.current.san} — {t(`cls.${currentReview.cls}`).toLowerCase()}
             </span>
             {currentReview.bestSan && currentReview.cls !== "best" && (
-              <span className="text-muted">· лучше было {currentReview.bestSan}</span>
+              <span className="text-muted">{t("betterWas", { san: currentReview.bestSan })}</span>
             )}
           </div>
         )}
@@ -137,10 +149,10 @@ export function AnalysisView({ a, engineStatus, onRestartEngine }: Props) {
           {a.current.parentId !== null && (
             <div className="flex gap-1 border-t border-line px-2 py-1.5">
               <Button variant="ghost" className="h-8 px-2 text-xs" onClick={a.promote}>
-                Сделать главной
+                {t("makeMain")}
               </Button>
               <Button variant="ghost" className="h-8 px-2 text-xs" onClick={a.removeFromHere}>
-                Удалить с этого хода
+                {t("deleteFromHere")}
               </Button>
             </div>
           )}
@@ -148,8 +160,8 @@ export function AnalysisView({ a, engineStatus, onRestartEngine }: Props) {
 
         {a.reviewLimit && (
           <UpgradeNotice
-            title="Бесплатные разборы на сегодня закончились"
-            text="Живой анализ движком доступен без ограничений, а разбор всей партии — снова завтра или сразу с Premium."
+            title={t("limitTitle")}
+            text={t("limitText")}
           />
         )}
         <ReviewPanel
@@ -157,7 +169,7 @@ export function AnalysisView({ a, engineStatus, onRestartEngine }: Props) {
           currentId={a.currentId}
           review={a.review}
           progress={a.reviewProgress}
-          error={a.reviewError}
+          error={reviewErrorText(a.reviewError)}
           canReview={a.tree.nodes[a.tree.rootId].children.length > 0}
           engineReady={engineStatus === "ready"}
           onRun={() => void a.runReview()}
@@ -167,21 +179,21 @@ export function AnalysisView({ a, engineStatus, onRestartEngine }: Props) {
 
         <section className="grid grid-cols-2 gap-2">
           <Button variant="secondary" className="text-sm" onClick={() => setDialog("import")}>
-            Загрузить FEN/PGN
+            {t("importBtn")}
           </Button>
           <Button variant="secondary" className="text-sm" onClick={() => setDialog("save")}>
-            Сохранить позицию
+            {t("savePosition")}
           </Button>
           <Button variant="secondary" className="text-sm" onClick={() => void copy(a.fen, "FEN")}>
-            Копировать FEN
+            {t("copyFen")}
           </Button>
           <Button variant="secondary" className="text-sm" onClick={() => void copy(treeToPgn(a.tree, pgnHeaders), "PGN")}>
-            Копировать PGN
+            {t("copyPgn")}
           </Button>
           <LinkButton href={`/play?fen=${encodedFen}`} disabled={a.terminal !== null}>
-            Играть отсюда
+            {t("playFromHere")}
           </LinkButton>
-          <LinkButton href={`/editor?fen=${encodedFen}`}>В редактор</LinkButton>
+          <LinkButton href={`/editor?fen=${encodedFen}`}>{t("toEditor")}</LinkButton>
         </section>
       </aside>
 
@@ -196,7 +208,7 @@ export function AnalysisView({ a, engineStatus, onRestartEngine }: Props) {
         <SavePositionDialog
           fen={a.fen}
           onClose={() => setDialog(null)}
-          onSaved={() => toast.show("Позиция сохранена")}
+          onSaved={() => toast.show(t("positionSaved"))}
         />
       )}
       {toast.node}

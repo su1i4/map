@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { billingApi } from "@/entities/billing/api";
 import { gamesApi, type Game } from "@/entities/game/api";
 import { ApiError } from "@/shared/api/errors";
-import { errorMessage } from "@/shared/lib/messages";
 import type { MoveClass } from "@/shared/lib/chess/eval";
 import {
   addMove,
@@ -54,6 +53,7 @@ export function useAnalysis(engine: UciEngine | null, engineReady: boolean) {
   const [game, setGame] = useState<Game | null>(null);
   const [review, setReview] = useState<ReviewState | null>(null);
   const [reviewProgress, setReviewProgress] = useState<{ done: number; total: number } | null>(null);
+  /** Код ошибки разбора: REVIEW_ABORTED, REVIEW_ENGINE_FAILED или код API */
   const [reviewError, setReviewError] = useState<string | null>(null);
   /** Дневной лимит разборов исчерпан (бесплатный тариф) */
   const [reviewLimit, setReviewLimit] = useState(false);
@@ -197,7 +197,7 @@ export function useAnalysis(engine: UciEngine | null, engineReady: boolean) {
       await billingApi.useReview();
     } catch (e) {
       if (e instanceof ApiError && e.code === "DAILY_LIMIT_REACHED") setReviewLimit(true);
-      else setReviewError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      else setReviewError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
       return;
     }
     const ctrl = new AbortController();
@@ -249,8 +249,8 @@ export function useAnalysis(engine: UciEngine | null, engineReady: boolean) {
       if (!ctrl.signal.aborted) {
         setReviewError(
           e instanceof ReviewAbortedError
-            ? "Разбор прервался. Попробуйте ещё раз."
-            : "Не удалось разобрать партию: движок перестал отвечать",
+            ? "REVIEW_ABORTED"
+            : "REVIEW_ENGINE_FAILED",
         );
       }
     } finally {

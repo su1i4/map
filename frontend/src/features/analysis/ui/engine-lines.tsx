@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { formatScore } from "@/shared/lib/chess/eval";
 import { formatLine, pvToSan } from "@/shared/lib/chess/san";
 import type { SearchLine } from "@/shared/lib/engine/engine";
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export function EngineLines(props: Props) {
+  const t = useTranslations("analysis");
   const { fen, lines, engineOn, terminal, engineStatus } = props;
   const depth = lines[0]?.depth ?? 0;
   const searching = engineOn && engineStatus === "ready" && !terminal && !props.paused && depth < props.maxDepth;
@@ -40,16 +42,16 @@ export function EngineLines(props: Props) {
         </label>
         <div className="flex items-center gap-2 text-xs text-muted">
           {searching && <Spinner className="size-3 text-brand-600" />}
-          {engineOn && engineStatus === "ready" && !terminal && <span>глубина {depth}</span>}
+          {engineOn && engineStatus === "ready" && !terminal && <span>{t("depth", { n: depth })}</span>}
           <select
-            aria-label="Количество линий"
+            aria-label={t("linesCount")}
             className="rounded-md border border-line bg-card px-1 py-0.5 text-xs text-ink"
             value={props.multiPv}
             onChange={(e) => props.onMultiPv(Number(e.target.value))}
           >
             {[1, 2, 3].map((n) => (
               <option key={n} value={n}>
-                {n} {n === 1 ? "линия" : "линии"}
+                {t("lines", { n })}
               </option>
             ))}
           </select>
@@ -59,21 +61,21 @@ export function EngineLines(props: Props) {
       <div className="min-h-[4.5rem] px-3 py-2 text-sm">
         {engineStatus === "error" ? (
           <p className="text-danger">
-            Движок не запустился.{" "}
+            {t("engineFailed")}{" "}
             <button className="font-semibold underline" onClick={props.onRestart}>
-              Перезапустить
+              {t("restart")}
             </button>
           </p>
         ) : terminal ? (
           <p className="font-semibold text-ink">
-            {terminal === "checkmate" ? "Мат" : terminal === "stalemate" ? "Пат" : "Ничья"}
+            {terminal === "checkmate" ? t("mate") : terminal === "stalemate" ? t("stalemate") : t("draw")}
           </p>
         ) : !engineOn ? (
-          <p className="text-muted">Анализ выключен</p>
+          <p className="text-muted">{t("off")}</p>
         ) : props.paused ? (
-          <p className="text-muted">Движок занят разбором партии…</p>
+          <p className="text-muted">{t("busy")}</p>
         ) : engineStatus === "loading" || lines.length === 0 ? (
-          <p className="text-muted">Считаем…</p>
+          <p className="text-muted">{t("computing")}</p>
         ) : (
           <ul className="flex flex-col gap-1.5">
             {lines.map((line) => {
@@ -98,7 +100,7 @@ export function EngineLines(props: Props) {
                     type="button"
                     className="text-left leading-6 text-ink hover:text-brand-700"
                     onClick={() => line.pv[0] && props.onPlayLine(line.pv[0])}
-                    title="Сделать первый ход линии"
+                    title={t("playLineMove")}
                   >
                     {formatLine(fen, sans)}
                   </button>

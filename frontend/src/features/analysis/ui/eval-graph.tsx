@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { MATE_CP } from "@/shared/lib/chess/eval";
 
 interface Props {
@@ -15,6 +16,7 @@ const CAP = 1000;
 
 /** График оценки по ходам: выше середины — перевес белых. */
 export function EvalGraph({ evals, activeIndex, onSelect }: Props) {
+  const t = useTranslations("analysis");
   if (evals.length === 0) return null;
   const y = (cp: number) => {
     const v = Math.abs(cp) >= MATE_CP - 100 ? Math.sign(cp) * CAP : Math.max(-CAP, Math.min(CAP, cp));
@@ -31,7 +33,7 @@ export function EvalGraph({ evals, activeIndex, onSelect }: Props) {
       className="h-28 w-full cursor-pointer rounded-xl bg-[#3a3a3a]"
       preserveAspectRatio="none"
       role="img"
-      aria-label="График оценки партии"
+      aria-label={t("evalGraph")}
       onClick={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         const ratio = (e.clientX - rect.left) / rect.width;

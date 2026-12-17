@@ -1,12 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/shared/lib/cn";
 import type { MoveClass } from "@/shared/lib/chess/eval";
 import type { MoveTree } from "@/shared/lib/chess/move-tree";
 import { Button } from "@/shared/ui/button";
 import type { ReviewState } from "../model/use-analysis";
 import { EvalGraph } from "./eval-graph";
-import { CLASS_META, ClassBadge } from "./move-classes";
+import { ClassBadge } from "./move-classes";
 
 interface Props {
   tree: MoveTree;
@@ -24,19 +25,20 @@ interface Props {
 const SHOWN: MoveClass[] = ["best", "excellent", "good", "inaccuracy", "mistake", "blunder"];
 
 export function ReviewPanel(p: Props) {
+  const t = useTranslations("analysis");
   if (p.progress) {
     const pct = Math.round((p.progress.done / p.progress.total) * 100);
     return (
       <section className="rounded-2xl border border-line bg-card p-4" data-testid="review-panel">
         <div className="flex items-center justify-between text-sm">
-          <span className="font-semibold text-ink">Разбираем партию…</span>
+          <span className="font-semibold text-ink">{t("reviewing")}</span>
           <span className="tabular-nums text-muted">{pct}%</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-paper">
           <div className="h-full bg-brand-600 transition-[width]" style={{ width: `${pct}%` }} />
         </div>
         <Button variant="ghost" className="mt-2 h-8 px-2 text-xs" onClick={p.onCancel}>
-          Отменить
+          {t("cancel")}
         </Button>
       </section>
     );
@@ -46,7 +48,7 @@ export function ReviewPanel(p: Props) {
     return (
       <section className="rounded-2xl border border-line bg-card p-4" data-testid="review-panel">
         <p className="text-sm text-muted">
-          Движок проверит каждый ход главной линии: найдёт ошибки, зевки и посчитает точность.
+          {t("reviewHint")}
         </p>
         {p.error && <p className="mt-2 text-sm text-danger">{p.error}</p>}
         <Button
@@ -55,7 +57,7 @@ export function ReviewPanel(p: Props) {
           onClick={p.onRun}
           disabled={!p.canReview || !p.engineReady}
         >
-          Разобрать партию
+          {t("reviewRun")}
         </Button>
       </section>
     );
@@ -78,8 +80,8 @@ export function ReviewPanel(p: Props) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4" data-testid="review-panel">
       <div className="grid grid-cols-2 gap-2">
-        <AccuracyCard title="Белые" value={r.accuracyWhite} />
-        <AccuracyCard title="Чёрные" value={r.accuracyBlack} dark />
+        <AccuracyCard title={t("white")} value={r.accuracyWhite} />
+        <AccuracyCard title={t("black")} value={r.accuracyBlack} dark />
       </div>
 
       <EvalGraph
@@ -91,9 +93,9 @@ export function ReviewPanel(p: Props) {
       <table className="w-full text-sm">
         <thead>
           <tr className="text-xs text-muted">
-            <th className="text-left font-medium">Ходы</th>
-            <th className="w-12 font-medium">Белые</th>
-            <th className="w-12 font-medium">Чёрные</th>
+            <th className="text-left font-medium">{t("moves")}</th>
+            <th className="w-12 font-medium">{t("white")}</th>
+            <th className="w-12 font-medium">{t("black")}</th>
           </tr>
         </thead>
         <tbody>
@@ -101,7 +103,7 @@ export function ReviewPanel(p: Props) {
             <tr key={cls}>
               <td className="py-0.5">
                 <span className="flex items-center gap-2">
-                  <ClassBadge cls={cls} /> {CLASS_META[cls].label}
+                  <ClassBadge cls={cls} /> {t(`cls.${cls}`)}
                 </span>
               </td>
               <td className="text-center tabular-nums">{counts.w[cls]}</td>
@@ -113,7 +115,7 @@ export function ReviewPanel(p: Props) {
 
       {moments.length > 0 && (
         <div>
-          <h3 className="mb-1 text-sm font-semibold text-ink">Ключевые моменты</h3>
+          <h3 className="mb-1 text-sm font-semibold text-ink">{t("keyMoments")}</h3>
           <ul className="flex flex-col gap-1">
             {moments.map((m) => (
               <li key={m.id}>
@@ -128,7 +130,7 @@ export function ReviewPanel(p: Props) {
                   <ClassBadge cls={m.rev.cls} />
                   <span className="font-semibold">{m.node.san}</span>
                   {m.rev.bestSan && (
-                    <span className="text-muted">лучше {m.rev.bestSan}</span>
+                    <span className="text-muted">{t("better", { san: m.rev.bestSan })}</span>
                   )}
                 </button>
               </li>
@@ -138,20 +140,21 @@ export function ReviewPanel(p: Props) {
       )}
 
       <Button variant="ghost" className="h-8 self-start px-2 text-xs" onClick={p.onRun} disabled={!p.engineReady}>
-        Пересчитать
+        {t("recompute")}
       </Button>
     </section>
   );
 }
 
 function AccuracyCard({ title, value, dark }: { title: string; value: number | null; dark?: boolean }) {
+  const t = useTranslations("analysis");
   return (
     <div className={cn("rounded-xl p-3 text-center", dark ? "bg-ink text-white" : "bg-paper text-ink")}>
       <div className="text-xs opacity-70">{title}</div>
       <div className="text-2xl font-bold tabular-nums" data-testid={`accuracy-${dark ? "black" : "white"}`}>
         {value === null ? "—" : `${value.toFixed(1)}%`}
       </div>
-      <div className="text-[11px] opacity-70">точность</div>
+      <div className="text-[11px] opacity-70">{t("accuracy")}</div>
     </div>
   );
 }
