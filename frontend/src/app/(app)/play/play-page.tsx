@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { gamesApi } from "@/entities/game/api";
 import { PlayView, SetupPanel, usePlayGame } from "@/features/play-engine";
 import { validatePosition } from "@/shared/lib/chess/position";
 import { useEngine } from "@/shared/lib/engine/use-engine";
+import { useErrorText } from "@/shared/lib/messages";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
 
@@ -14,6 +16,9 @@ export function PlayPage() {
   const router = useRouter();
   const { engine, status, restart } = useEngine();
   const play = usePlayGame(engine, status === "ready");
+  const t = useTranslations("play");
+  const tg = useTranslations("game");
+  const errText = useErrorText();
 
   const fenParam = params.get("fen");
   const gameParam = params.get("game");
@@ -51,11 +56,13 @@ export function PlayPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      {resumeState === "failed" && <ErrorAlert>Партия не найдена</ErrorAlert>}
+      {resumeState === "failed" && <ErrorAlert>{t("gameNotFound")}</ErrorAlert>}
       {checked && !checked.ok && (
-        <ErrorAlert>Позиция из ссылки некорректна: {checked.error}. Начнём с обычной расстановки.</ErrorAlert>
+        <ErrorAlert>{t("badFen", { error: tg(`fen.${checked.error}`) })}</ErrorAlert>
       )}
-      {play.error && <ErrorAlert>{play.error}</ErrorAlert>}
+      {play.error && (
+        <ErrorAlert>{play.error === "ENGINE_STOPPED" ? t("engineStopped") : errText(play.error)}</ErrorAlert>
+      )}
       <SetupPanel
         initialFen={checked?.ok ? checked.fen : undefined}
         starting={play.starting}

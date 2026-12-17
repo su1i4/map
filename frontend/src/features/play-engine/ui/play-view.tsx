@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { outcomeForUser, TERMINATION_TEXT } from "@/entities/game/api";
+import { outcomeForUser } from "@/entities/game/api";
+import { useErrorText } from "@/shared/lib/messages";
 import { cn } from "@/shared/lib/cn";
 import { getBotLevel } from "@/shared/lib/engine/bot";
 import { Button } from "@/shared/ui/button";
@@ -20,11 +22,13 @@ interface Props {
   onRestartEngine: () => void;
 }
 
-const OUTCOME_TITLE = { win: "Победа!", loss: "Поражение", draw: "Ничья" } as const;
 
 export function PlayView({ play, engineStatus, onRestartEngine }: Props) {
   const [orientationFlipped, setFlipped] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
+  const t = useTranslations("play");
+  const tg = useTranslations("game");
+  const errText = useErrorText();
   const game = play.game!;
   const level = getBotLevel(game.engineLevel);
   const baseOrientation = game.userColor === "w" ? "white" : "black";
@@ -38,18 +42,18 @@ export function PlayView({ play, engineStatus, onRestartEngine }: Props) {
 
   const status = (() => {
     if (play.finished) return null;
-    if (engineStatus === "loading") return "Загружаем движок…";
-    if (play.thinking) return "Бот думает…";
-    if (play.userTurn) return "Ваш ход";
-    return "Ход соперника";
+    if (engineStatus === "loading") return t("loadingEngine");
+    if (play.thinking) return t("botThinking");
+    if (play.userTurn) return t("yourMove");
+    return t("opponentMove");
   })();
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="mx-auto w-full max-w-[min(640px,calc(100dvh-170px))] min-w-[280px]">
         <PlayerBar
-          name={`Бот · уровень ${level.level}`}
-          sub={`${level.title}, ~${level.approxElo}`}
+          name={t("botName", { level: level.level })}
+          sub={`${t(`levels.l${level.level}` as "levels.l1")}, ~${level.approxElo}`}
           active={!play.finished && !play.userTurn}
         />
         <div className="my-2">
@@ -63,23 +67,23 @@ export function PlayView({ play, engineStatus, onRestartEngine }: Props) {
             id="play-board"
           />
         </div>
-        <PlayerBar name="Вы" sub={game.userColor === "w" ? "белые" : "чёрные"} active={play.userTurn} />
+        <PlayerBar name={t("you")} sub={game.userColor === "w" ? t("whiteSide") : t("blackSide")} active={play.userTurn} />
       </div>
 
       <aside className="flex flex-col gap-4">
         {engineStatus === "error" && (
           <ErrorAlert>
-            Не удалось запустить движок.{" "}
+            {t("engineFailed")}{" "}
             <button className="font-semibold underline" onClick={onRestartEngine}>
-              Перезапустить
+              {t("restart")}
             </button>
           </ErrorAlert>
         )}
         {play.error && (
           <ErrorAlert>
-            {play.error}{" "}
+            {play.error === "ENGINE_STOPPED" ? t("engineStopped") : errText(play.error)}{" "}
             <button className="font-semibold underline" onClick={play.clearError}>
-              Скрыть
+              {tg("hide")}
             </button>
           </ErrorAlert>
         )}
@@ -94,19 +98,19 @@ export function PlayView({ play, engineStatus, onRestartEngine }: Props) {
             )}
             data-testid="game-result"
           >
-            <p className="text-2xl font-bold text-ink">{OUTCOME_TITLE[outcome]}</p>
+            <p className="text-2xl font-bold text-ink">{tg(`outcome.${outcome}`)}</p>
             <p className="mt-1 text-sm text-muted">
-              {play.result} · {play.termination ? TERMINATION_TEXT[play.termination] : ""}
+              {play.result} · {play.termination ? tg(`termination.${play.termination}`) : ""}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
                 href={`/analysis?game=${game.id}`}
                 className="inline-flex h-10 items-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
               >
-                Разобрать партию
+                {t("reviewGame")}
               </Link>
               <Button variant="secondary" className="h-10 text-sm" onClick={play.reset}>
-                Новая партия
+                {t("newGame")}
               </Button>
             </div>
           </div>
@@ -131,7 +135,7 @@ export function PlayView({ play, engineStatus, onRestartEngine }: Props) {
         {!play.finished && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
             <Button variant="secondary" className="text-sm" onClick={play.undo} disabled={play.moves.length === 0}>
-              ↶ Отменить
+              {t("undo")}
             </Button>
             <Button
               variant="secondary"
@@ -140,10 +144,10 @@ export function PlayView({ play, engineStatus, onRestartEngine }: Props) {
               loading={play.hintLoading}
               disabled={!play.userTurn || engineStatus !== "ready"}
             >
-              💡 Подсказка
+              {t("hint")}
             </Button>
             <Button variant="secondary" className="text-sm" onClick={() => setFlipped((f) => !f)}>
-              ⇅ Перевернуть
+              {t("flip")}
             </Button>
             {confirmResign ? (
               <Button
@@ -153,11 +157,11 @@ export function PlayView({ play, engineStatus, onRestartEngine }: Props) {
                   void play.resign();
                 }}
               >
-                Точно сдаться?
+                {t("confirmResign")}
               </Button>
             ) : (
               <Button variant="secondary" className="text-sm" onClick={() => setConfirmResign(true)}>
-                🏳 Сдаться
+                {t("resign")}
               </Button>
             )}
           </div>

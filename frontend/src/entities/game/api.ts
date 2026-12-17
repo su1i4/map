@@ -77,11 +77,3 @@ export function outcomeForUser(result: GameResult, userColor: "w" | "b"): "win" 
   return whiteWon === (userColor === "w") ? "win" : "loss";
 }
 
-export const TERMINATION_TEXT: Record<Termination, string> = {
-  checkmate: "мат",
-  stalemate: "пат",
-  threefold: "троекратное повторение",
-  insufficient_material: "недостаточно материала",
-  fifty_moves: "правило 50 ходов",
-  resignation: "сдача",
-};

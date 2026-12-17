@@ -7,7 +7,6 @@ import { ApiError } from "@/shared/api/errors";
 import { playMoveSound, soundForSan } from "@/shared/lib/chess/sound";
 import { chooseBotMove } from "@/shared/lib/engine/bot";
 import type { UciEngine } from "@/shared/lib/engine/engine";
-import { errorMessage } from "@/shared/lib/messages";
 import type { BoardMove } from "@/shared/ui/chess/chess-board";
 
 export interface GameSetup {
@@ -62,6 +61,7 @@ export function usePlayGame(engine: UciEngine | null, engineReady: boolean) {
   const [failedEngine, setFailedEngine] = useState<UciEngine | null>(null);
   const [hint, setHint] = useState<{ from: string; to: string } | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
+  /** Код ошибки: код API или ENGINE_STOPPED (текст подставляет экран) */
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
 
@@ -105,7 +105,7 @@ export function usePlayGame(engine: UciEngine | null, engineReady: boolean) {
         } catch (e) {
           // 409 — партия уже закончена на сервере (например, сдача) — это не ошибка для игрока
           if (!(e instanceof ApiError && e.status === 409)) {
-            setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+            setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
           }
         }
       }
@@ -148,7 +148,7 @@ export function usePlayGame(engine: UciEngine | null, engineReady: boolean) {
       .catch(() => {
         if (token !== botToken.current) return;
         setFailedEngine(engine);
-        setError("Движок перестал отвечать. Перезапустите его.");
+        setError("ENGINE_STOPPED");
       });
   }, [game, engine, thinking, fen, moves, applyMove, persist]);
 
@@ -171,7 +171,7 @@ export function usePlayGame(engine: UciEngine | null, engineReady: boolean) {
         setMoves([]);
         setGame(created);
       } catch (e) {
-        setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+        setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
       } finally {
         setStarting(false);
       }
@@ -230,7 +230,7 @@ export function usePlayGame(engine: UciEngine | null, engineReady: boolean) {
         setHint({ from: res.bestMove.slice(0, 2), to: res.bestMove.slice(2, 4) });
       }
     } catch {
-      setError("Движок перестал отвечать. Перезапустите его.");
+      setError("ENGINE_STOPPED");
     } finally {
       setHintLoading(false);
     }
@@ -247,7 +247,7 @@ export function usePlayGame(engine: UciEngine | null, engineReady: boolean) {
       setResigned(true);
       playMoveSound("end");
     } catch (e) {
-      setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
     }
   }, [game, finished, engine, moves]);
 

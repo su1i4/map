@@ -7,8 +7,11 @@ interface Axis {
 }
 
 /** Карта навыков: многоугольник по осям. Оси без данных рисуются пунктиром у центра. */
+import { useTranslations } from "next-intl";
+
 export function SkillRadar({ axes, size = 320 }: { axes: Axis[]; size?: number }) {
   // Подписи осей длинные — оставляем поля по бокам шире, чем сверху и снизу
+  const t = useTranslations("progress");
   const padX = 90;
   const width = size + padX * 2;
   const cx = width / 2;
@@ -26,7 +29,7 @@ export function SkillRadar({ axes, size = 320 }: { axes: Axis[]; size?: number }
       viewBox={`0 0 ${width} ${size}`}
       className="mx-auto w-full max-w-[480px]"
       role="img"
-      aria-label="Карта навыков"
+      aria-label={t("skills")}
       data-testid="skill-radar"
     >
       {[0.25, 0.5, 0.75, 1].map((k) => (
@@ -57,7 +60,7 @@ export function SkillRadar({ axes, size = 320 }: { axes: Axis[]; size?: number }
               {ax.title}
             </tspan>
             <tspan x={x} dy="1.25em" className="fill-muted">
-              {ax.value === null ? "нет данных" : `${ax.value}% · ${ax.attempts}`}
+              {ax.value === null ? t("noData") : `${ax.value}% · ${ax.attempts}`}
             </tspan>
           </text>
         );

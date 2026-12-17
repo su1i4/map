@@ -1,0 +1,21 @@
+export const nav = {
+  sections: ["Разделы", "Бөлүмдөр", "Sections"],
+  learn: ["Обучение", "Окуу", "Learn"],
+  puzzles: ["Задачи", "Тапшырмалар", "Puzzles"],
+  play: ["Игра", "Оюн", "Play"],
+  analysis: ["Анализ", "Талдоо", "Analysis"],
+  editor: ["Редактор", "Редактор", "Editor"],
+  progress: ["Прогресс", "Жетишкендик", "Progress"],
+  promo: ["Промокоды", "Промокоддор", "Promo codes"],
+  admin: ["Админка", "Админка", "Admin"],
+  myDashboard: ["Мой кабинет", "Менин кабинетим", "My dashboard"],
+  start: ["Начать", "Баштоо", "Get started"],
+  staffOnly: [
+    "Раздел доступен только администраторам и контент-менеджерам.",
+    "Бөлүм администраторлорго жана контент-менеджерлерге гана ачык.",
+    "This section is only for administrators and content managers.",
+  ],
+  showPassword: ["Показать пароль", "Сырсөздү көрсөтүү", "Show password"],
+  hidePassword: ["Скрыть пароль", "Сырсөздү жашыруу", "Hide password"],
+  show: ["Показать", "Көрсөтүү", "Show"],
+} as const;

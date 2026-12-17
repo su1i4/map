@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+import { useLocaleTag } from "@/i18n/use-locale-tag";
 import { cn } from "@/shared/lib/cn";
 
 interface Day {
@@ -9,10 +11,14 @@ interface Day {
   reviews: number;
 }
 
-const WEEKDAYS = ["Пн", "", "Ср", "", "Пт", "", ""];
 
 /** Календарь активности: колонки — недели (Пн…Вс), цвет — сколько действий за день. */
 export function ActivityHeatmap({ days, from, today }: { days: Day[]; from: string; today: string }) {
+  const t = useTranslations("progress");
+  const tag = useLocaleTag();
+  const weekdays = t("weekdays").split(",");
+  const formatDay = (day: string) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString(tag, { day: "numeric", month: "long", timeZone: "UTC" });
   const byDay = new Map(days.map((d) => [d.day, d]));
   // Начинаем с понедельника недели, в которую попадает from
   const start = new Date(`${from}T00:00:00Z`);
@@ -36,7 +42,7 @@ export function ActivityHeatmap({ days, from, today }: { days: Day[]; from: stri
   return (
     <div className="flex gap-2 overflow-x-auto pb-1" data-testid="activity-heatmap">
       <div className="grid shrink-0 grid-rows-7 gap-1 pt-0 text-[10px] leading-3 text-muted">
-        {WEEKDAYS.map((w, i) => (
+        {weekdays.map((w, i) => (
           <span key={i} className="h-3">
             {w}
           </span>
@@ -48,8 +54,14 @@ export function ActivityHeatmap({ days, from, today }: { days: Day[]; from: stri
             {week.map((d) => {
               const n = d.data?.total ?? 0;
               const title = d.data
-                ? `${formatDay(d.day)}: задач ${d.data.puzzles}, уроков ${d.data.lessons}, партий ${d.data.games}, повторов ${d.data.reviews}`
-                : `${formatDay(d.day)}: нет занятий`;
+                ? t("dayTitle", {
+                    date: formatDay(d.day),
+                    puzzles: d.data.puzzles,
+                    lessons: d.data.lessons,
+                    games: d.data.games,
+                    reviews: d.data.reviews,
+                  })
+                : t("dayEmpty", { date: formatDay(d.day) });
               return (
                 <span
                   key={d.day}
@@ -69,8 +81,4 @@ export function ActivityHeatmap({ days, from, today }: { days: Day[]; from: stri
       </div>
     </div>
   );
-}
-
-function formatDay(day: string): string {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString("ru-RU", { day: "numeric", month: "long", timeZone: "UTC" });
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { UpgradeNotice } from "@/entities/billing/ui/upgrade-notice";
-import { themeName } from "@/entities/puzzle/themes";
+import { useThemeName } from "@/entities/puzzle/themes";
+import { useErrorText } from "@/shared/lib/messages";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
 import { ErrorAlert } from "@/shared/ui/alert";
@@ -36,12 +38,16 @@ export function TrainerView({
   title,
   backHref = "/puzzles",
   onNext,
-  nextLabel = "Следующая задача →",
+  nextLabel,
   testMode = false,
   emptyView,
   extra,
 }: Props) {
   const goNext = onNext ?? (() => void t.next());
+  const tp = useTranslations("puzzles");
+  const tc = useTranslations("common");
+  const errText = useErrorText();
+  const themeName = useThemeName();
   const [showThemes, setShowThemes] = useState(false);
 
   if (t.phase === "loading" && !t.started) return <FullScreenLoader />;
@@ -49,15 +55,15 @@ export function TrainerView({
     return (
       <div className="mx-auto flex max-w-md flex-col gap-4 py-12" data-testid="trainer-limit">
         <UpgradeNotice
-          title="На сегодня бесплатные задачи закончились"
-          text="Завтра лимит обновится. Задача дня и повтор ошибок доступны и сейчас — а с Premium задач без ограничений."
+          title={tp("limitTitle")}
+          text={tp("limitText")}
         />
         <div className="flex gap-3 text-sm font-semibold">
           <Link href="/puzzles/train?mode=daily" className="text-brand-600 hover:underline">
-            Задача дня
+            {tp("daily")}
           </Link>
           <Link href="/review" className="text-brand-600 hover:underline">
-            Повтор ошибок
+            {tp("review")}
           </Link>
         </div>
       </div>
@@ -70,13 +76,13 @@ export function TrainerView({
         <p className="text-5xl" aria-hidden>
           🧩
         </p>
-        <h1 className="mt-4 text-xl font-bold text-ink">Задач по этой теме пока нет</h1>
-        <p className="mt-2 text-muted">Загрузите базу задач Lichess (см. README) или выберите другую тему.</p>
+        <h1 className="mt-4 text-xl font-bold text-ink">{tp("emptyTitle")}</h1>
+        <p className="mt-2 text-muted">{tp("emptyText")}</p>
         <Link
           href={backHref}
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-brand-600 px-5 font-semibold text-white"
         >
-          К темам
+          {tp("toThemes")}
         </Link>
       </div>
     );
@@ -84,9 +90,9 @@ export function TrainerView({
   if (t.phase === "error" && !t.started) {
     return (
       <div className="mx-auto max-w-md py-10">
-        <ErrorAlert>{t.error}</ErrorAlert>
+        <ErrorAlert>{t.error && errText(t.error)}</ErrorAlert>
         <Button className="mt-4" onClick={() => void t.next()}>
-          Попробовать ещё раз
+          {tc("retry")}
         </Button>
       </div>
     );
@@ -100,7 +106,6 @@ export function TrainerView({
     highlights[t.wrongMove.slice(2, 4)] = RED;
   }
   if (t.hintSquare) highlights[t.hintSquare] = GOLD;
-  const sideName = t.solverColor === "w" ? "белых" : "чёрных";
   const done = t.phase === "solved" || t.phase === "failed";
   const delta = t.ratingChange ? t.ratingChange.after - t.ratingChange.before : null;
 
@@ -126,9 +131,9 @@ export function TrainerView({
           {t.streak > 1 && (
             <span
               className="rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-semibold text-ink"
-              title="Решено подряд"
+              title={tp("streakTitle")}
             >
-              🔥 {t.streak} подряд
+              {tp("streak", { n: t.streak })}
             </span>
           )}
         </div>
@@ -145,36 +150,36 @@ export function TrainerView({
         >
           {t.phase === "solved" ? (
             <>
-              <p className="text-xl font-bold text-brand-700">✓ Решено!</p>
+              <p className="text-xl font-bold text-brand-700">{tp("solved")}</p>
               <RatingLine delta={delta} after={t.ratingChange?.after} rated={t.rated} />
             </>
           ) : t.phase === "failed" ? (
             <>
-              <p className="text-xl font-bold text-danger">✕ Не то</p>
+              <p className="text-xl font-bold text-danger">{tp("wrong")}</p>
               <p className="mt-1 text-sm text-muted">
-                {t.showingSolution ? "Смотрите решение на доске" : "Посмотрите решение и попробуйте следующую"}
+                {t.showingSolution ? tp("watchSolution") : tp("seeSolution")}
               </p>
               <RatingLine delta={delta} after={t.ratingChange?.after} rated={t.rated} />
             </>
           ) : (
             <>
               <p className="text-xl font-bold text-ink">
-                {t.phase === "loading" ? "Загрузка…" : t.phase === "intro" ? "Соперник ходит…" : `Ход ${sideName}`}
+                {t.phase === "loading" ? tc("loading") : t.phase === "intro" ? tp("opponentMoving") : tp("sideToMove", { side: t.solverColor })}
               </p>
               <p className="mt-1 text-sm text-muted">
-                Найдите лучший ход
-                {p.solutionLength > 1 ? ` · решение в ${p.solutionLength} хода` : ""}
+                {tp("findBest")}
+                {p.solutionLength > 1 ? tp("solutionIn", { n: p.solutionLength }) : ""}
               </p>
-              {!t.rated && !testMode && <p className="mt-2 text-xs text-muted">Без рейтинга (подсказка или повтор)</p>}
+              {!t.rated && !testMode && <p className="mt-2 text-xs text-muted">{tp("unrated")}</p>}
             </>
           )}
         </section>
 
         {t.error && (
           <ErrorAlert>
-            {t.error}{" "}
+            {errText(t.error)}{" "}
             <button className="font-semibold underline" onClick={t.clearError}>
-              Скрыть
+              {tc("hide")}
             </button>
           </ErrorAlert>
         )}
@@ -183,11 +188,11 @@ export function TrainerView({
           {done ? (
             <>
               <Button className="col-span-2 h-12 text-base" onClick={goNext} data-testid="next-puzzle">
-                {nextLabel}
+                {nextLabel ?? tp("nextPuzzle")}
               </Button>
               {t.phase === "failed" && t.solution && (
                 <Button variant="secondary" className="text-sm" onClick={t.playSolution} disabled={t.showingSolution}>
-                  Показать решение
+                  {tp("showSolution")}
                 </Button>
               )}
               <Link
@@ -197,7 +202,7 @@ export function TrainerView({
                   t.phase === "solved" && "col-span-2",
                 )}
               >
-                Анализ
+                {tp("analysis")}
               </Link>
             </>
           ) : testMode ? (
@@ -208,7 +213,7 @@ export function TrainerView({
               disabled={t.phase !== "solving"}
               data-testid="dont-know"
             >
-              Не знаю
+              {tp("dontKnow")}
             </Button>
           ) : (
             <>
@@ -218,7 +223,7 @@ export function TrainerView({
                 onClick={() => void t.hint()}
                 disabled={t.phase !== "solving" || t.hintSquare !== null}
               >
-                💡 Подсказка
+                {tp("hint")}
               </Button>
               <Button
                 variant="secondary"
@@ -226,7 +231,7 @@ export function TrainerView({
                 onClick={() => void t.giveUp()}
                 disabled={t.phase !== "solving"}
               >
-                Сдаться
+                {tp("giveUp")}
               </Button>
             </>
           )}
@@ -236,7 +241,7 @@ export function TrainerView({
         {!testMode && (
           <section className="rounded-2xl border border-line bg-card p-4 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-muted">Рейтинг задачи</span>
+              <span className="text-muted">{tp("puzzleRating")}</span>
               <span className="font-semibold tabular-nums text-ink">{done || showThemes ? p.rating : "?"}</span>
             </div>
             <div className="mt-2">
@@ -257,7 +262,7 @@ export function TrainerView({
                   className="text-xs font-medium text-brand-600 hover:underline"
                   onClick={() => setShowThemes(true)}
                 >
-                  Показать темы (подскажет идею)
+                  {tp("showThemes")}
                 </button>
               )}
             </div>
@@ -268,7 +273,7 @@ export function TrainerView({
                 rel="noreferrer"
                 className="mt-3 inline-block text-xs text-muted hover:text-ink"
               >
-                Партия на Lichess ↗
+                {tp("lichessGame")}
               </a>
             )}
           </section>
@@ -279,12 +284,13 @@ export function TrainerView({
 }
 
 function RatingLine({ delta, after, rated }: { delta: number | null; after?: number; rated: boolean }) {
+  const tp = useTranslations("puzzles");
   if (delta === null || after === undefined) {
-    return rated ? null : <p className="mt-1 text-sm text-muted">Рейтинг не изменился</p>;
+    return rated ? null : <p className="mt-1 text-sm text-muted">{tp("ratingSame")}</p>;
   }
   return (
     <p className="mt-1 text-sm text-ink" data-testid="rating-change">
-      Рейтинг {after}{" "}
+      {tp("rating", { value: after })}{" "}
       <span className={cn("font-semibold", delta >= 0 ? "text-brand-700" : "text-danger")}>
         {delta >= 0 ? `+${delta}` : `−${Math.abs(delta)}`}
       </span>

@@ -1,6 +1,17 @@
 import { Chess, validateFen } from "chess.js";
 
-export type PositionCheck = { ok: true; fen: string } | { ok: false; error: string };
+/** Коды ошибок позиции — текст на нужном языке в catalog.fen */
+export type FenErrorCode =
+  | "NO_WHITE_KING"
+  | "NO_BLACK_KING"
+  | "KINGS_COUNT"
+  | "PAWN_ON_EDGE"
+  | "CASTLING"
+  | "EN_PASSANT"
+  | "INVALID_FEN"
+  | "SIDE_NOT_TO_MOVE_IN_CHECK";
+
+export type PositionCheck = { ok: true; fen: string } | { ok: false; error: FenErrorCode };
 
 /** Та же проверка, что на бэке: формат FEN + король не ходящей стороны не под шахом. */
 export function validatePosition(fen: string): PositionCheck {
@@ -13,7 +24,7 @@ export function validatePosition(fen: string): PositionCheck {
   if (king && chess.isAttacked(king, chess.turn())) {
     return {
       ok: false,
-      error: "Король стороны, которая не ходит, под шахом — так быть не может",
+      error: "SIDE_NOT_TO_MOVE_IN_CHECK",
     };
   }
   return { ok: true, fen: chess.fen() };
@@ -52,19 +63,17 @@ export function sanitizeCastling(fen: string): string {
   return parts.join(" ");
 }
 
-function translateFenError(error: string): string {
+function translateFenError(error: string): FenErrorCode {
   const e = error.toLowerCase();
-  if (e.includes("missing white king")) return "Нет белого короля";
-  if (e.includes("missing black king")) return "Нет чёрного короля";
-  if (e.includes("too many white kings") || e.includes("too many black kings")) {
-    return "У каждой стороны должен быть ровно один король";
-  }
+  if (e.includes("missing white king")) return "NO_WHITE_KING";
+  if (e.includes("missing black king")) return "NO_BLACK_KING";
+  if (e.includes("too many white kings") || e.includes("too many black kings")) return "KINGS_COUNT";
   if (e.includes("pawn") && (e.includes("edge") || e.includes("first") || e.includes("last") || e.includes("rank"))) {
-    return "Пешки не могут стоять на 1-й и 8-й горизонтали";
+    return "PAWN_ON_EDGE";
   }
-  if (e.includes("castling")) return "Права на рокировку не совпадают с расстановкой";
-  if (e.includes("en-passant") || e.includes("en passant")) return "Неверное поле взятия на проходе";
-  return "Неверная позиция (FEN)";
+  if (e.includes("castling")) return "CASTLING";
+  if (e.includes("en-passant") || e.includes("en passant")) return "EN_PASSANT";
+  return "INVALID_FEN";
 }
 
 export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";

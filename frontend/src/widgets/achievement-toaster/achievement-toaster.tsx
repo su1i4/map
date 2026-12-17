@@ -1,8 +1,10 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PROGRESS_EVENT, progressApi, type Achievement } from "@/entities/progress/api";
+import { useAchievementText } from "@/entities/progress/i18n";
 
 const SHOW_MS = 5000;
 
@@ -14,6 +16,9 @@ export function AchievementToaster() {
   const pathname = usePathname();
   const [queue, setQueue] = useState<Achievement[]>([]);
   const checking = useRef(false);
+  const t = useTranslations("progress");
+  const tc = useTranslations("common");
+  const achText = useAchievementText();
 
   const check = useCallback(async () => {
     if (checking.current) return;
@@ -61,13 +66,13 @@ export function AchievementToaster() {
         {current.icon}
       </span>
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-gold">Новое достижение</p>
-        <p className="font-semibold text-ink">{current.title}</p>
-        <p className="text-xs text-muted">{current.description}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-gold">{t("newAchievement")}</p>
+        <p className="font-semibold text-ink">{achText(current).title}</p>
+        <p className="text-xs text-muted">{achText(current).text}</p>
       </div>
       <button
         className="ml-2 self-start text-sm text-muted hover:text-ink"
-        aria-label="Закрыть"
+        aria-label={tc("close")}
         onClick={() => setQueue((q) => q.slice(1))}
       >
         ✕

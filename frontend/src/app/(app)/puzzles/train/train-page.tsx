@@ -1,9 +1,10 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import type { Difficulty } from "@/entities/puzzle/api";
-import { themeName } from "@/entities/puzzle/themes";
+import { useThemeName } from "@/entities/puzzle/themes";
 import { FavoriteButton } from "@/features/favorite-toggle";
 import { TrainerView, usePuzzleTrainer, type TrainerMode } from "@/features/puzzle-trainer";
 
@@ -29,12 +30,14 @@ export function TrainPage() {
   }, [modeParam, themesParam, difficultyParam]);
 
   const trainer = usePuzzleTrainer(mode);
+  const tp = useTranslations("puzzles");
+  const themeName = useThemeName();
   const title =
     mode.kind === "daily"
-      ? "Задача дня"
+      ? tp("daily")
       : mode.kind === "theme"
         ? mode.themes.map(themeName).join(", ")
-        : "Рейтинговые задачи";
+        : tp("ratedTitle");
 
   return (
     <>

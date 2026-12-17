@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef, useId, useState, type InputHTMLAttributes } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/shared/lib/cn";
 
 interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -15,6 +16,8 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
     const inputId = id ?? autoId;
     const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
     const [visible, setVisible] = useState(false);
+    const t = useTranslations("nav");
+    const tc = useTranslations("common");
     const isPassword = type === "password";
 
     return (
@@ -42,9 +45,9 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
               type="button"
               onClick={() => setVisible((v) => !v)}
               className="absolute inset-y-0 right-2 my-auto h-8 rounded-lg px-2.5 text-xs font-medium text-muted hover:bg-brand-50 hover:text-ink"
-              aria-label={visible ? "Скрыть пароль" : "Показать пароль"}
+              aria-label={visible ? t("hidePassword") : t("showPassword")}
             >
-              {visible ? "Скрыть" : "Показать"}
+              {visible ? tc("hide") : t("show")}
             </button>
           )}
         </div>

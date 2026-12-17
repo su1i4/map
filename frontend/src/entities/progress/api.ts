@@ -20,6 +20,7 @@ export interface Recommendation {
   text: string;
   href: string;
   theme?: string;
+  params?: Record<string, string | number>;
 }
 
 export interface Overview {
@@ -48,11 +49,6 @@ export interface Overview {
   recommendations: Recommendation[];
 }
 
-export const PHASE_NAMES: Record<Phase, string> = {
-  opening: "Дебют",
-  middlegame: "Миттельшпиль",
-  endgame: "Эндшпиль",
-};
 
 // ───────── повтор ошибок ─────────
 

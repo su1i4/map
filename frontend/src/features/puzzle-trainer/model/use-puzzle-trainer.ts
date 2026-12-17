@@ -6,7 +6,6 @@ import { puzzlesApi, type Difficulty, type MoveResult, type StartedPuzzle } from
 import { notifyProgress } from "@/entities/progress/api";
 import { ApiError } from "@/shared/api/errors";
 import { playMoveSound, soundForSan } from "@/shared/lib/chess/sound";
-import { errorMessage } from "@/shared/lib/messages";
 import type { BoardMove } from "@/shared/ui/chess/chess-board";
 
 export type TrainerMode =
@@ -135,7 +134,7 @@ export function usePuzzleTrainer(mode: TrainerMode, loader?: PuzzleLoader) {
       if (e instanceof ApiError && e.code === "NO_PUZZLES") setPhase("empty");
       else if (e instanceof ApiError && e.code === "DAILY_LIMIT_REACHED") setPhase("limit");
       else {
-        setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+        setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
         setPhase("error");
       }
     }
@@ -207,7 +206,7 @@ export function usePuzzleTrainer(mode: TrainerMode, loader?: PuzzleLoader) {
           if (my !== token.current) return;
           // ход не принят — откатываем его
           setMoves((ms) => ms.slice(0, -1));
-          setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+          setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
           setPhase("solving");
         });
       return true;
@@ -222,7 +221,7 @@ export function usePuzzleTrainer(mode: TrainerMode, loader?: PuzzleLoader) {
       setHintSquare(res.square);
       setRated(res.rated);
     } catch (e) {
-      setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
     }
   }, [started, phase]);
 
@@ -231,7 +230,7 @@ export function usePuzzleTrainer(mode: TrainerMode, loader?: PuzzleLoader) {
     try {
       finish(await puzzlesApi.giveUp(started.attemptId));
     } catch (e) {
-      setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
     }
   }, [started, phase]);
 

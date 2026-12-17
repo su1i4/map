@@ -119,13 +119,13 @@ describe("validatePosition", () => {
   });
 
   it.each([
-    ["8/8/8/8/8/8/8/4K3 w - - 0 1", "Нет чёрного короля"],
-    ["4k3/8/8/8/8/8/8/8 w - - 0 1", "Нет белого короля"],
-    ["4k2R/8/8/8/8/8/8/4K3 w - - 0 1", "под шахом"],
-    ["P3k3/8/8/8/8/8/8/4K3 w - - 0 1", "Пешки"],
-  ])("%s → %s", (fen, part) => {
+    ["8/8/8/8/8/8/8/4K3 w - - 0 1", "NO_BLACK_KING"],
+    ["4k3/8/8/8/8/8/8/8 w - - 0 1", "NO_WHITE_KING"],
+    ["4k2R/8/8/8/8/8/8/4K3 w - - 0 1", "SIDE_NOT_TO_MOVE_IN_CHECK"],
+    ["P3k3/8/8/8/8/8/8/4K3 w - - 0 1", "PAWN_ON_EDGE"],
+  ])("%s → %s", (fen, code) => {
     const r = validatePosition(fen);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toContain(part);
+    if (!r.ok) expect(r.error).toBe(code);
   });
 });

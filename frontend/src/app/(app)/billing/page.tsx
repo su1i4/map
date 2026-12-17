@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
 import { BillingPage } from "./billing-page";
 
-export const metadata: Metadata = { title: "Подписка" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return { title: t("billing") };
+}
 
 export default function Page() {
   return (

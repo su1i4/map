@@ -2,6 +2,14 @@ import { auth } from "./auth";
 import { common } from "./common";
 import { errors } from "./errors";
 import { meta } from "./meta";
+import { nav } from "./nav";
+import { landing } from "./landing";
+import { dashboard } from "./dashboard";
+import { game } from "./game";
+import { play } from "./play";
+import { puzzleThemes } from "./puzzle-themes";
+import { puzzles } from "./puzzles";
+import { progress } from "./progress";
 import type { Catalog } from "./types";
 
 /**
@@ -13,4 +21,12 @@ export const catalog = {
   errors,
   meta,
   auth,
+  nav,
+  landing,
+  dashboard,
+  game,
+  play,
+  puzzleThemes,
+  puzzles,
+  progress,
 } satisfies Catalog;

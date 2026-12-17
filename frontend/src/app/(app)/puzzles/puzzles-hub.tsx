@@ -2,6 +2,7 @@
 
 import { Chess } from "chess.js";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import {
   puzzlesApi,
@@ -9,19 +10,16 @@ import {
   type PublicPuzzle,
   type PuzzleStats,
 } from "@/entities/puzzle/api";
-import { THEME_GROUPS, themeName } from "@/entities/puzzle/themes";
+import { THEME_GROUPS, useThemeName, type ThemeGroupKey } from "@/entities/puzzle/themes";
+import { useLocaleTag } from "@/i18n/use-locale-tag";
 import { cn } from "@/shared/lib/cn";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { ChessBoard } from "@/shared/ui/chess/chess-board";
 import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
 
-const DIFFICULTY_LABELS: { value: Difficulty; label: string }[] = [
-  { value: "easiest", label: "Легче всего" },
-  { value: "easier", label: "Легче" },
-  { value: "normal", label: "Обычно" },
-  { value: "harder", label: "Сложнее" },
-  { value: "hardest", label: "Сложнее всего" },
-];
+const DIFFICULTIES: Difficulty[] = ["easiest", "easier", "normal", "harder", "hardest"];
+/** Слабые места ищем только среди «навыков» — длина решения или фаза партии тут бесполезны */
+const SKILL_GROUPS: ThemeGroupKey[] = ["mates", "tactics", "attack", "endgames"];
 
 interface HubData {
   stats: PuzzleStats;
@@ -33,6 +31,10 @@ export function PuzzlesHub() {
   const [data, setData] = useState<HubData | null>(null);
   const [failed, setFailed] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
+  const t = useTranslations("puzzles");
+  const tt = useTranslations("puzzleThemes");
+  const themeName = useThemeName();
+  const tag = useLocaleTag();
 
   useEffect(() => {
     let alive = true;
@@ -51,18 +53,13 @@ export function PuzzlesHub() {
     };
   }, []);
 
-  if (failed) return <ErrorAlert>Не удалось загрузить задачи. Обновите страницу.</ErrorAlert>;
+  if (failed) return <ErrorAlert>{t("loadFailed")}</ErrorAlert>;
   if (!data) return <FullScreenLoader />;
 
   const { stats, themes, daily } = data;
   const total = [...themes.values()].reduce((a, b) => Math.max(a, b), 0);
   const successRate = stats.attempts ? Math.round((stats.solved / stats.attempts) * 100) : null;
-  // Слабые места ищем только среди «навыков» — длина решения или фаза партии тут бесполезны
-  const skillThemes = new Set(
-    THEME_GROUPS.filter((g) => ["Маты", "Тактика", "Жертвы и атака", "Эндшпиль"].includes(g.title)).flatMap(
-      (g) => g.themes,
-    ),
-  );
+  const skillThemes = new Set(THEME_GROUPS.filter((g) => SKILL_GROUPS.includes(g.key)).flatMap((g) => g.themes));
   const weak = stats.byTheme
     .filter((t) => t.attempts >= 3 && skillThemes.has(t.theme))
     .map((t) => ({ ...t, rate: t.solved / t.attempts }))
@@ -76,42 +73,42 @@ export function PuzzlesHub() {
         <section className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-5 lg:col-span-2">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-ink">Задачи</h1>
-              <p className="mt-1 text-sm text-muted">Задачи подбираются под ваш рейтинг</p>
+              <h1 className="text-3xl font-bold tracking-tight text-ink">{t("hubTitle")}</h1>
+              <p className="mt-1 text-sm text-muted">{t("hubSubtitle")}</p>
             </div>
             <div className="text-right">
-              <div className="text-xs text-muted">Ваш рейтинг</div>
+              <div className="text-xs text-muted">{t("yourRating")}</div>
               <div className="text-4xl font-bold tabular-nums text-brand-700" data-testid="puzzle-rating">
                 {stats.rating}
-                {stats.provisional && <span className="text-2xl text-muted" title="Предварительный — нужно больше задач">?</span>}
+                {stats.provisional && <span className="text-2xl text-muted" title={t("provisional")}>?</span>}
               </div>
               <div className="text-xs text-muted">
-                решено {stats.solved} из {stats.attempts}
+                {t("solvedOf", { solved: stats.solved, attempts: stats.attempts })}
                 {successRate !== null ? ` · ${successRate}%` : ""}
               </div>
             </div>
           </div>
           {stats.history.length > 1 && (
             <div className="flex min-h-20 flex-1 flex-col">
-              <div className="mb-1 text-xs text-muted">Рейтинг за последние {stats.history.length} задач</div>
+              <div className="mb-1 text-xs text-muted">{t("ratingLast", { n: stats.history.length })}</div>
               <Sparkline values={stats.history} />
             </div>
           )}
           <div className="mt-auto">
-            <div className="mb-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Сложность">
-              {DIFFICULTY_LABELS.map((d) => (
+            <div className="mb-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("difficulty")}>
+              {DIFFICULTIES.map((d) => (
                 <button
-                  key={d.value}
+                  key={d}
                   type="button"
                   role="radio"
-                  aria-checked={difficulty === d.value}
-                  onClick={() => setDifficulty(d.value)}
+                  aria-checked={difficulty === d}
+                  onClick={() => setDifficulty(d)}
                   className={cn(
                     "rounded-lg px-3 py-1.5 text-xs font-medium",
-                    difficulty === d.value ? "bg-brand-600 text-white" : "bg-paper text-muted hover:text-ink",
+                    difficulty === d ? "bg-brand-600 text-white" : "bg-paper text-muted hover:text-ink",
                   )}
                 >
-                  {d.label}
+                  {t(`diff.${d}`)}
                 </button>
               ))}
             </div>
@@ -120,7 +117,7 @@ export function PuzzlesHub() {
               className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-brand-600 text-base font-semibold text-white hover:bg-brand-700 sm:w-auto sm:px-8"
               data-testid="start-rated"
             >
-              Решать задачи
+              {t("solve")}
             </Link>
           </div>
         </section>
@@ -130,13 +127,13 @@ export function PuzzlesHub() {
 
       {total === 0 && (
         <ErrorAlert>
-          База задач пустая. Загрузите задачи: <code>npm run puzzles:seed</code> или базу Lichess (см. README).
+          {t.rich("emptyDb", { cmd: () => <code>npm run puzzles:seed</code> })}
         </ErrorAlert>
       )}
 
       {weak.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold text-ink">Стоит потренировать</h2>
+          <h2 className="text-lg font-bold text-ink">{t("worthTraining")}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {weak.map((w) => (
               <Link
@@ -146,7 +143,7 @@ export function PuzzlesHub() {
               >
                 <div className="font-semibold text-ink">{themeName(w.theme)}</div>
                 <div className="mt-1 text-sm text-muted">
-                  решено {w.solved} из {w.attempts} ({Math.round(w.rate * 100)}%)
+                  {t("solvedOfPct", { solved: w.solved, attempts: w.attempts, pct: Math.round(w.rate * 100) })}
                 </div>
               </Link>
             ))}
@@ -155,20 +152,20 @@ export function PuzzlesHub() {
       )}
 
       {THEME_GROUPS.map((group) => {
-        const items = group.themes.filter((t) => (themes.get(t) ?? 0) > 0);
+        const items = group.themes.filter((th) => (themes.get(th) ?? 0) > 0);
         if (!items.length) return null;
         return (
-          <section key={group.title}>
-            <h2 className="text-lg font-bold text-ink">{group.title}</h2>
-            <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid={`theme-group-${group.title}`}>
-              {items.map((t) => (
-                <li key={t}>
+          <section key={group.key}>
+            <h2 className="text-lg font-bold text-ink">{tt(`groups.${group.key}`)}</h2>
+            <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid={`theme-group-${group.key}`}>
+              {items.map((th) => (
+                <li key={th}>
                   <Link
-                    href={`/puzzles/train?mode=theme&themes=${t}`}
+                    href={`/puzzles/train?mode=theme&themes=${th}`}
                     className="flex h-full flex-col justify-between rounded-2xl border border-line bg-card p-4 transition hover:-translate-y-0.5 hover:border-brand-500"
                   >
-                    <span className="font-semibold text-ink">{themeName(t)}</span>
-                    <span className="mt-2 text-xs text-muted">{(themes.get(t) ?? 0).toLocaleString("ru-RU")} задач</span>
+                    <span className="font-semibold text-ink">{themeName(th)}</span>
+                    <span className="mt-2 text-xs text-muted">{t("count", { n: (themes.get(th) ?? 0).toLocaleString(tag) })}</span>
                   </Link>
                 </li>
               ))}
@@ -179,7 +176,7 @@ export function PuzzlesHub() {
 
       {stats.recent.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold text-ink">Последние задачи</h2>
+          <h2 className="text-lg font-bold text-ink">{t("recent")}</h2>
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card" data-testid="recent-puzzles">
             {stats.recent.map((r, i) => (
               <li key={`${r.puzzleId}-${i}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
@@ -205,31 +202,33 @@ export function PuzzlesHub() {
 }
 
 function DailyCard({ puzzle, status }: { puzzle: PublicPuzzle; status: string }) {
+  const t = useTranslations("puzzles");
   const chess = new Chess(puzzle.fen);
   chess.move({ from: puzzle.setupMove.slice(0, 2), to: puzzle.setupMove.slice(2, 4), promotion: puzzle.setupMove[4] });
   const solverWhite = chess.turn() === "w";
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4" data-testid="daily-card">
       <div className="flex items-center justify-between">
-        <h2 className="font-bold text-ink">Задача дня</h2>
-        {status === "solved" && <span className="text-sm font-semibold text-brand-700">✓ Решена</span>}
-        {status === "failed" && <span className="text-sm text-muted">Попытка была</span>}
+        <h2 className="font-bold text-ink">{t("daily")}</h2>
+        {status === "solved" && <span className="text-sm font-semibold text-brand-700">{t("solvedShort")}</span>}
+        {status === "failed" && <span className="text-sm text-muted">{t("attempted")}</span>}
       </div>
       <div className="mx-auto w-full max-w-[260px]">
         <ChessBoard fen={chess.fen()} movable="none" orientation={solverWhite ? "white" : "black"} id="daily-board" />
       </div>
-      <p className="text-center text-sm text-muted">Ход {solverWhite ? "белых" : "чёрных"}</p>
+      <p className="text-center text-sm text-muted">{t("sideToMove", { side: solverWhite ? "w" : "b" })}</p>
       <Link
         href="/puzzles/train?mode=daily"
         className="inline-flex h-10 items-center justify-center rounded-xl border border-line bg-paper text-sm font-semibold text-ink hover:bg-brand-50"
       >
-        {status === "new" ? "Решить" : "Открыть ещё раз"}
+        {status === "new" ? t("solveAction") : t("openAgain")}
       </Link>
     </section>
   );
 }
 
 function Sparkline({ values }: { values: number[] }) {
+  const t = useTranslations("puzzles");
   const w = 300;
   const h = 48;
   const min = Math.min(...values) - 10;
@@ -238,7 +237,7 @@ function Sparkline({ values }: { values: number[] }) {
     .map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(h - ((v - min) / (max - min)) * h).toFixed(1)}`)
     .join(" ");
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="block min-h-14 w-full flex-1 rounded-lg bg-paper" preserveAspectRatio="none" aria-label="График рейтинга">
+    <svg viewBox={`0 0 ${w} ${h}`} className="block min-h-14 w-full flex-1 rounded-lg bg-paper" preserveAspectRatio="none" aria-label={t("ratingChart")}>
       <polyline points={pts} fill="none" stroke="#2f7a4a" strokeWidth="2" vectorEffect="non-scaling-stroke" />
     </svg>
   );

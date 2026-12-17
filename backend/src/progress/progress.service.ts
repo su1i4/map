@@ -27,6 +27,8 @@ export interface Recommendation {
   href: string;
   /** Тема задач (для перевода названия на фронте) */
   theme?: string;
+  /** Значения для текста рекомендации на языке пользователя (фронт собирает текст по kind) */
+  params: Record<string, string | number>;
 }
 
 @Injectable()
@@ -179,6 +181,7 @@ export class ProgressService {
         title: 'Работа над ошибками',
         text: `Пора повторить: ${reviewSummary.due}`,
         href: '/review',
+        params: { count: reviewSummary.due },
       });
     }
     if (nextLesson) {
@@ -187,6 +190,7 @@ export class ProgressService {
         title: 'Следующий урок',
         text: nextLesson.title,
         href: `/learn/${nextLesson.slug}`,
+        params: { title: nextLesson.title },
       });
     }
     if (weakThemes[0]) {
@@ -196,6 +200,7 @@ export class ProgressService {
         text: `Решено ${weakThemes[0].percent}% задач`,
         href: `/puzzles/train?mode=theme&themes=${weakThemes[0].theme}`,
         theme: weakThemes[0].theme,
+        params: { theme: weakThemes[0].theme, percent: weakThemes[0].percent },
       });
     }
     const weakPhase = phases
@@ -213,6 +218,7 @@ export class ProgressService {
         title: 'Слабая стадия партии',
         text: `${PHASE_TITLES[weakPhase.phase]}: точность ${weakPhase.accuracy}%`,
         href: `/puzzles/train?mode=theme&themes=${theme}`,
+        params: { phase: weakPhase.phase, accuracy: weakPhase.accuracy! },
       });
     }
     if (Number(games.last7) === 0) {
@@ -221,6 +227,7 @@ export class ProgressService {
         title: 'Сыграйте партию',
         text: 'Партия с движком и разбор покажут ваши ошибки',
         href: '/play',
+        params: {},
       });
     }
     if (!activeToday && alive && (stats?.current_streak ?? 0) > 0) {
@@ -229,6 +236,7 @@ export class ProgressService {
         title: 'Сохраните серию',
         text: `Серия ${stats.current_streak} дн. — решите хотя бы одну задачу сегодня`,
         href: '/puzzles/train?mode=daily',
+        params: { days: stats!.current_streak },
       });
     }
 

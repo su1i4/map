@@ -1,27 +1,31 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { logout, useSessionStore } from "@/entities/session";
+import { LocaleSwitcher } from "@/features/locale-switcher";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/cn";
 import { Logo } from "@/shared/ui/logo";
 
 const NAV = [
-  { href: "/learn", label: "Обучение" },
-  { href: "/puzzles", label: "Задачи" },
-  { href: "/play", label: "Игра" },
-  { href: "/analysis", label: "Анализ" },
-  { href: "/editor", label: "Редактор" },
-  { href: "/progress", label: "Прогресс" },
-];
+  { href: "/learn", key: "learn" },
+  { href: "/puzzles", key: "puzzles" },
+  { href: "/play", key: "play" },
+  { href: "/analysis", key: "analysis" },
+  { href: "/editor", key: "editor" },
+  { href: "/progress", key: "progress" },
+] as const;
 
 export function AppHeader() {
   const user = useSessionStore((s) => s.user);
   const router = useRouter();
   const pathname = usePathname();
   const [leaving, setLeaving] = useState(false);
+  const t = useTranslations("nav");
+  const ta = useTranslations("auth");
 
   const onLogout = async () => {
     setLeaving(true);
@@ -37,7 +41,7 @@ export function AppHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-6">
           <Logo href="/dashboard" />
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Разделы">
+          <nav className="hidden items-center gap-1 md:flex" aria-label={t("sections")}>
             {NAV.map((item) => (
               <Link
                 key={item.href}
@@ -47,12 +51,13 @@ export function AppHeader() {
                   pathname.startsWith(item.href) ? "bg-brand-100 text-brand-700" : "text-muted hover:text-ink",
                 )}
               >
-                {item.label}
+                {t(item.key)}
               </Link>
             ))}
           </nav>
         </div>
         <div className="flex items-center gap-3">
+          <LocaleSwitcher className="hidden sm:block" />
           <Link
             href="/billing"
             className="hidden rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-ink hover:bg-gold/30 sm:inline"
@@ -62,12 +67,12 @@ export function AppHeader() {
           </Link>
           {user?.role === "admin" && (
             <Link href="/admin/promo" className="hidden text-sm font-medium text-muted hover:text-ink lg:inline">
-              Промокоды
+              {t("promo")}
             </Link>
           )}
           {(user?.role === "admin" || user?.role === "content_manager") && (
             <Link href="/admin/learn" className="hidden text-sm font-medium text-muted hover:text-ink sm:inline" data-testid="admin-link">
-              Админка
+              {t("admin")}
             </Link>
           )}
           {user && (
@@ -76,11 +81,11 @@ export function AppHeader() {
             </span>
           )}
           <Button variant="secondary" onClick={onLogout} loading={leaving} className="h-9 px-4 text-sm">
-            Выйти
+            {ta("signOut")}
           </Button>
         </div>
       </div>
-      <nav className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden" aria-label="Разделы">
+      <nav className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden" aria-label={t("sections")}>
         {NAV.map((item) => (
           <Link
             key={item.href}
@@ -90,7 +95,7 @@ export function AppHeader() {
               pathname.startsWith(item.href) ? "bg-brand-100 text-brand-700" : "text-muted",
             )}
           >
-            {item.label}
+            {t(item.key)}
           </Link>
         ))}
       </nav>
