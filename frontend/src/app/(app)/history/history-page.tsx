@@ -1,25 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  gamesApi,
-  outcomeForUser,
-  TERMINATION_TEXT,
-  type GameFilters,
-  type GameSummary,
-} from "@/entities/game/api";
+import { gamesApi, outcomeForUser, type GameFilters, type GameSummary } from "@/entities/game/api";
 import { historyApi, type LessonHistoryItem, type PuzzleHistoryItem } from "@/entities/progress/api";
-import { themeName } from "@/entities/puzzle/themes";
+import { useThemeName } from "@/entities/puzzle/themes";
+import { useLocaleTag } from "@/i18n/use-locale-tag";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
 import { FenThumb } from "@/shared/ui/chess/fen-thumb";
 
 const TABS = [
-  { key: "puzzles", label: "Задачи" },
-  { key: "games", label: "Партии" },
-  { key: "lessons", label: "Уроки" },
+  { key: "puzzles", label: "tabPuzzles" },
+  { key: "games", label: "tabGames" },
+  { key: "lessons", label: "tabLessons" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -29,6 +25,7 @@ export function HistoryPage() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const t = useTranslations("history");
   const tab: Tab = (TABS.find((t) => t.key === params.get("tab"))?.key ?? "puzzles") as Tab;
 
   const setParam = (patch: Record<string, string | null>) => {
@@ -44,27 +41,27 @@ export function HistoryPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-ink">История</h1>
-          <p className="mt-1 text-muted">Решённые задачи, сыгранные партии и уроки</p>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">{t("title")}</h1>
+          <p className="mt-1 text-muted">{t("subtitle")}</p>
         </div>
         <Link href="/progress" className="text-sm font-medium text-muted hover:text-ink">
-          ← Прогресс
+          {t("backProgress")}
         </Link>
       </div>
       <div className="flex gap-1 rounded-xl bg-line/50 p-1" role="tablist">
-        {TABS.map((t) => (
+        {TABS.map((item) => (
           <button
-            key={t.key}
+            key={item.key}
             role="tab"
-            aria-selected={tab === t.key}
-            data-testid={`tab-${t.key}`}
-            onClick={() => setParam({ tab: t.key, status: null, outcome: null, mode: null })}
+            aria-selected={tab === item.key}
+            data-testid={`tab-${item.key}`}
+            onClick={() => setParam({ tab: item.key, status: null, outcome: null, mode: null })}
             className={cn(
               "flex-1 rounded-lg px-3 py-2 text-sm font-semibold",
-              tab === t.key ? "bg-card text-ink shadow-sm" : "text-muted hover:text-ink",
+              tab === item.key ? "bg-card text-ink shadow-sm" : "text-muted hover:text-ink",
             )}
           >
-            {t.label}
+            {t(item.label)}
           </button>
         ))}
       </div>
@@ -151,44 +148,48 @@ function PuzzleHistory({
     (offset) => historyApi.puzzles({ status, mode, limit: PAGE, offset }),
     `${status}|${mode}`,
   );
+  const t = useTranslations("history");
+  const tc = useTranslations("common");
+  const themeName = useThemeName();
+  const tag = useLocaleTag();
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-4">
         <Select
-          label="Результат"
+          label={t("result")}
           value={status}
           onChange={(v) => onFilter({ status: v })}
           testId="filter-status"
           options={[
-            ["", "Все"],
-            ["solved", "Решённые"],
-            ["failed", "Нерешённые"],
+            ["", t("all")],
+            ["solved", t("fSolved")],
+            ["failed", t("fFailed")],
           ]}
         />
         <Select
-          label="Режим"
+          label={t("mode")}
           value={mode}
           onChange={(v) => onFilter({ mode: v })}
           testId="filter-mode"
           options={[
-            ["", "Все"],
-            ["rated", "Рейтинговые"],
-            ["theme", "По темам"],
-            ["daily", "Задача дня"],
-            ["review", "Повтор ошибок"],
-            ["placement", "Тест уровня"],
+            ["", t("all")],
+            ["rated", t("fRated")],
+            ["theme", t("fTheme")],
+            ["daily", t("fDaily")],
+            ["review", t("fReview")],
+            ["placement", t("fPlacement")],
           ]}
         />
       </div>
       {error ? (
-        <p className="text-sm text-danger">Не удалось загрузить историю</p>
+        <p className="text-sm text-danger">{t("loadFailed")}</p>
       ) : !data ? (
-        <p className="text-sm text-muted">Загрузка…</p>
+        <p className="text-sm text-muted">{tc("loading")}</p>
       ) : data.items.length === 0 ? (
         <Empty>
-          Здесь будут решённые задачи.{" "}
+          {t("puzzlesEmpty")}{" "}
           <Link href="/puzzles" className="font-semibold text-brand-600 hover:underline">
-            К задачам
+            {t("toPuzzles")}
           </Link>
         </Empty>
       ) : (
@@ -199,7 +200,7 @@ function PuzzleHistory({
           <ul className="grid gap-3 sm:grid-cols-2" data-testid="puzzle-history">
             {data.items.map((p) => (
               <li key={p.attemptId} className="flex gap-3 rounded-2xl border border-line bg-card p-3" data-status={p.status}>
-                <Link href={`/analysis?fen=${encodeURIComponent(p.fen)}`} className="w-24 shrink-0" title="Открыть в анализе">
+                <Link href={`/analysis?fen=${encodeURIComponent(p.fen)}`} className="w-24 shrink-0" title={t("openAnalysis")}>
                   <FenThumb fen={p.fen} flipped={p.fen.split(" ")[1] === "b"} />
                 </Link>
                 <div className="min-w-0 flex-1">
@@ -210,7 +211,7 @@ function PuzzleHistory({
                         p.status === "solved" ? "bg-brand-100 text-brand-700" : "bg-danger-bg text-danger",
                       )}
                     >
-                      {p.status === "solved" ? "Решена" : "Не решена"}
+                      {p.status === "solved" ? t("solved") : t("failed")}
                     </span>
                     <span className="text-sm font-semibold tabular-nums text-ink">{p.puzzleRating}</span>
                     {p.ratingDelta !== null && (
@@ -221,9 +222,9 @@ function PuzzleHistory({
                   </div>
                   <p className="mt-1 line-clamp-2 text-xs text-muted">{p.themes.slice(0, 4).map(themeName).join(", ")}</p>
                   <p className="mt-1 text-[11px] text-muted">
-                    {MODE_NAMES[p.mode] ?? p.mode}
-                    {p.hintUsed ? " · с подсказкой" : ""}
-                    {p.finishedAt ? ` · ${new Date(p.finishedAt).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" })}` : ""}
+                    {t(`modeName.${p.mode}`)}
+                    {p.hintUsed ? t("withHint") : ""}
+                    {p.finishedAt ? ` · ${new Date(p.finishedAt).toLocaleString(tag, { dateStyle: "short", timeStyle: "short" })}` : ""}
                   </p>
                 </div>
               </li>
@@ -231,7 +232,7 @@ function PuzzleHistory({
           </ul>
           {data.items.length < data.total && (
             <Button variant="secondary" onClick={() => void more()} loading={loadingMore} data-testid="load-more">
-              Показать ещё
+              {tc("showMore")}
             </Button>
           )}
         </>
@@ -240,18 +241,11 @@ function PuzzleHistory({
   );
 }
 
-const MODE_NAMES: Record<string, string> = {
-  rated: "Рейтинговая",
-  theme: "По теме",
-  daily: "Задача дня",
-  review: "Повтор ошибок",
-  placement: "Тест уровня",
-};
 
 const OUTCOME = {
-  win: { text: "Победа", cls: "bg-brand-100 text-brand-700" },
-  loss: { text: "Поражение", cls: "bg-danger-bg text-danger" },
-  draw: { text: "Ничья", cls: "bg-paper text-muted" },
+  win: "bg-brand-100 text-brand-700",
+  loss: "bg-danger-bg text-danger",
+  draw: "bg-paper text-muted",
 } as const;
 
 function GameHistory({ outcome, onFilter }: { outcome: string; onFilter: (p: Record<string, string | null>) => void }) {
@@ -265,30 +259,35 @@ function GameHistory({ outcome, onFilter }: { outcome: string; onFilter: (p: Rec
     (offset) => gamesApi.list(PAGE, offset, filters),
     outcome,
   );
+  const t = useTranslations("history");
+  const tc = useTranslations("common");
+  const td = useTranslations("dashboard");
+  const tg = useTranslations("game");
+  const tag = useLocaleTag();
   return (
     <section className="flex flex-col gap-3">
       <Select
-        label="Исход"
+        label={t("outcome")}
         value={outcome}
         onChange={(v) => onFilter({ outcome: v })}
         testId="filter-outcome"
         options={[
-          ["", "Все"],
-          ["win", "Победы"],
-          ["loss", "Поражения"],
-          ["draw", "Ничьи"],
-          ["active", "Незаконченные"],
+          ["", t("all")],
+          ["win", t("fWins")],
+          ["loss", t("fLosses")],
+          ["draw", t("fDraws")],
+          ["active", t("fActive")],
         ]}
       />
       {error ? (
-        <p className="text-sm text-danger">Не удалось загрузить партии</p>
+        <p className="text-sm text-danger">{t("gamesFailed")}</p>
       ) : !data ? (
-        <p className="text-sm text-muted">Загрузка…</p>
+        <p className="text-sm text-muted">{tc("loading")}</p>
       ) : data.items.length === 0 ? (
         <Empty>
-          Партий нет.{" "}
+          {t("gamesEmpty")}{" "}
           <Link href="/play" className="font-semibold text-brand-600 hover:underline">
-            Сыграть с ботом
+            {td("playBot")}
           </Link>
         </Empty>
       ) : (
@@ -306,21 +305,21 @@ function GameHistory({ outcome, onFilter }: { outcome: string; onFilter: (p: Rec
                     <span
                       className={cn(
                         "min-w-24 rounded-full px-2.5 py-0.5 text-center text-xs font-semibold",
-                        o ? OUTCOME[o].cls : "bg-gold/20 text-ink",
+                        o ? OUTCOME[o] : "bg-gold/20 text-ink",
                       )}
                     >
-                      {o ? OUTCOME[o].text : "Не закончена"}
+                      {o ? td(o) : td("unfinished")}
                     </span>
                     <span className="text-sm font-medium text-ink">
-                      Бот {g.engineLevel} · {g.userColor === "w" ? "белыми" : "чёрными"}
+                      {td("botLine", { level: g.engineLevel, color: g.userColor })}
                     </span>
                     <span className="text-sm text-muted">
-                      {Math.ceil(g.moveCount / 2)} ход.
-                      {g.termination ? ` · ${TERMINATION_TEXT[g.termination]}` : ""}
+                      {td("moves", { n: Math.ceil(g.moveCount / 2) })}
+                      {g.termination ? ` · ${tg(`termination.${g.termination}`)}` : ""}
                     </span>
-                    {g.accuracy !== null && <span className="text-sm text-muted">точность {g.accuracy.toFixed(1)}%</span>}
+                    {g.accuracy !== null && <span className="text-sm text-muted">{td("accuracy", { value: g.accuracy.toFixed(1) })}</span>}
                     <span className="ml-auto text-xs text-muted">
-                      {new Date(g.createdAt).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })}
+                      {new Date(g.createdAt).toLocaleDateString(tag, { day: "numeric", month: "short", year: "numeric" })}
                     </span>
                   </Link>
                 </li>
@@ -329,7 +328,7 @@ function GameHistory({ outcome, onFilter }: { outcome: string; onFilter: (p: Rec
           </ul>
           {data.items.length < data.total && (
             <Button variant="secondary" onClick={() => void more()} loading={loadingMore} data-testid="load-more">
-              Показать ещё
+              {tc("showMore")}
             </Button>
           )}
         </>
@@ -339,6 +338,9 @@ function GameHistory({ outcome, onFilter }: { outcome: string; onFilter: (p: Rec
 }
 
 function LessonHistory() {
+  const t = useTranslations("history");
+  const tc = useTranslations("common");
+  const tag = useLocaleTag();
   const [items, setItems] = useState<LessonHistoryItem[] | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -351,14 +353,14 @@ function LessonHistory() {
       alive = false;
     };
   }, []);
-  if (error) return <p className="text-sm text-danger">Не удалось загрузить уроки</p>;
-  if (!items) return <p className="text-sm text-muted">Загрузка…</p>;
+  if (error) return <p className="text-sm text-danger">{t("lessonsFailed")}</p>;
+  if (!items) return <p className="text-sm text-muted">{tc("loading")}</p>;
   if (items.length === 0) {
     return (
       <Empty>
-        Вы ещё не начинали уроки.{" "}
+        {t("lessonsEmpty")}{" "}
         <Link href="/learn" className="font-semibold text-brand-600 hover:underline">
-          К обучению
+          {t("toLearn")}
         </Link>
       </Empty>
     );
@@ -374,12 +376,12 @@ function LessonHistory() {
                 l.status === "completed" ? "bg-brand-100 text-brand-700" : "bg-gold/20 text-ink",
               )}
             >
-              {l.status === "completed" ? "Пройден" : "В процессе"}
+              {l.status === "completed" ? t("lessonDone") : t("lessonInProgress")}
             </span>
             <span className="text-sm font-medium text-ink">{l.title}</span>
             <span className="text-sm text-muted">{l.courseTitle}</span>
-            {l.bestScore > 0 && <span className="text-sm text-muted">лучший результат {l.bestScore}%</span>}
-            <span className="ml-auto text-xs text-muted">{new Date(l.updatedAt).toLocaleDateString("ru-RU")}</span>
+            {l.bestScore > 0 && <span className="text-sm text-muted">{t("bestScore", { n: l.bestScore })}</span>}
+            <span className="ml-auto text-xs text-muted">{new Date(l.updatedAt).toLocaleDateString(tag)}</span>
           </Link>
         </li>
       ))}

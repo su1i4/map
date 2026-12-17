@@ -1,10 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { favoritesApi, type FavoriteKind } from "@/entities/progress/api";
 import { ApiError } from "@/shared/api/errors";
 import { cn } from "@/shared/lib/cn";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 
 interface Props {
   kind: FavoriteKind;
@@ -22,6 +23,8 @@ export function FavoriteButton({ kind, refId, initial, compact = false, classNam
   const [fav, setFav] = useState<boolean | null>(initial ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useTranslations("favorites");
+  const errText = useErrorText();
 
   useEffect(() => {
     if (initial !== undefined) return;
@@ -45,13 +48,13 @@ export function FavoriteButton({ kind, refId, initial, compact = false, classNam
       setFav(!fav);
       onChange?.(!fav);
     } catch (e) {
-      setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
     } finally {
       setBusy(false);
     }
   };
 
-  const label = fav ? "Убрать из избранного" : "В избранное";
+  const label = fav ? t("removeLabel") : t("add");
   return (
     <span className="inline-flex flex-col">
       <button
@@ -73,9 +76,9 @@ export function FavoriteButton({ kind, refId, initial, compact = false, classNam
         <span aria-hidden className={cn("text-base leading-none", fav ? "text-gold" : "")}>
           {fav ? "★" : "☆"}
         </span>
-        {!compact && (fav ? "В избранном" : "В избранное")}
+        {!compact && (fav ? t("inFavorites") : t("add"))}
       </button>
-      {error && <span className="mt-1 text-xs text-danger">{error}</span>}
+      {error && <span className="mt-1 text-xs text-danger">{errText(error)}</span>}
     </span>
   );
 }

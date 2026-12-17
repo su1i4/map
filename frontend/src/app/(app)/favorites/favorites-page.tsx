@@ -2,6 +2,7 @@
 
 import { Chess } from "chess.js";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { outcomeForUser, type GameResult } from "@/entities/game/api";
 import {
@@ -10,20 +11,21 @@ import {
   type Favorite,
   type FavoriteKind,
 } from "@/entities/progress/api";
-import { themeName } from "@/entities/puzzle/themes";
+import { useThemeName } from "@/entities/puzzle/themes";
+import { useLocaleTag } from "@/i18n/use-locale-tag";
 import { ApiError } from "@/shared/api/errors";
 import { cn } from "@/shared/lib/cn";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { Button } from "@/shared/ui/button";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { FenThumb } from "@/shared/ui/chess/fen-thumb";
 
-const KINDS: { key: FavoriteKind | ""; label: string }[] = [
-  { key: "", label: "Всё" },
-  { key: "puzzle", label: "Задачи" },
-  { key: "game", label: "Партии" },
-  { key: "position", label: "Позиции" },
-  { key: "lesson", label: "Уроки" },
+const KINDS: { key: FavoriteKind | ""; label: "kindAll" | "kindPuzzle" | "kindGame" | "kindPosition" | "kindLesson" }[] = [
+  { key: "", label: "kindAll" },
+  { key: "puzzle", label: "kindPuzzle" },
+  { key: "game", label: "kindGame" },
+  { key: "position", label: "kindPosition" },
+  { key: "lesson", label: "kindLesson" },
 ];
 const PAGE = 30;
 
@@ -36,7 +38,11 @@ export function FavoritesPage() {
   const [error, setError] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
 
-  const fail = (e: unknown) => setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+  const t = useTranslations("favorites");
+  const tc = useTranslations("common");
+  const errText = useErrorText();
+  const tp = useTranslations("history");
+  const fail = (e: unknown) => setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
 
   const loadCollections = useCallback(() => {
     favoritesApi.collections().then(setCollections).catch(fail);
@@ -123,7 +129,7 @@ export function FavoritesPage() {
   };
 
   const renameCollection = async (c: CollectionInfo) => {
-    const name = window.prompt("Новое название коллекции", c.name)?.trim();
+    const name = window.prompt(t("renamePrompt"), c.name)?.trim();
     if (!name || name === c.name) return;
     try {
       await favoritesApi.renameCollection(c.id, name);
@@ -134,7 +140,7 @@ export function FavoritesPage() {
   };
 
   const deleteCollection = async (c: CollectionInfo) => {
-    if (!window.confirm(`Удалить коллекцию «${c.name}»? Сами объекты останутся в избранном.`)) return;
+    if (!window.confirm(t("deleteConfirm", { name: c.name }))) return;
     try {
       await favoritesApi.removeCollection(c.id);
       if (collectionId === c.id) setCollectionId("");
@@ -148,25 +154,25 @@ export function FavoritesPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-ink">Избранное</h1>
-          <p className="mt-1 text-muted">Задачи, партии, позиции и уроки, к которым хочется вернуться</p>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">{t("title")}</h1>
+          <p className="mt-1 text-muted">{t("subtitle")}</p>
         </div>
         <Link href="/progress" className="text-sm font-medium text-muted hover:text-ink">
-          ← Прогресс
+          {tp("backProgress")}
         </Link>
       </div>
       {error && (
         <ErrorAlert>
-          {error}{" "}
+          {errText(error)}{" "}
           <button className="font-semibold underline" onClick={() => setError(null)}>
-            Скрыть
+            {tc("hide")}
           </button>
         </ErrorAlert>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Коллекции</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{t("collections")}</h2>
           <ul className="flex flex-col gap-1" data-testid="collections">
             <li>
               <button
@@ -176,7 +182,7 @@ export function FavoritesPage() {
                   collectionId === "" ? "bg-brand-100 text-brand-700" : "text-ink hover:bg-brand-50",
                 )}
               >
-                Всё избранное
+                {t("allFavorites")}
               </button>
             </li>
             {collections.map((c) => (
@@ -193,14 +199,14 @@ export function FavoritesPage() {
                 </button>
                 <button
                   className="rounded px-1.5 text-xs text-muted hover:text-ink"
-                  aria-label={`Переименовать «${c.name}»`}
+                  aria-label={t("rename", { name: c.name })}
                   onClick={() => void renameCollection(c)}
                 >
                   ✎
                 </button>
                 <button
                   className="rounded px-1.5 text-xs text-muted hover:text-danger"
-                  aria-label={`Удалить «${c.name}»`}
+                  aria-label={t("deleteNamed", { name: c.name })}
                   onClick={() => void deleteCollection(c)}
                 >
                   ✕
@@ -219,8 +225,8 @@ export function FavoritesPage() {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               maxLength={60}
-              placeholder="Новая коллекция"
-              aria-label="Название новой коллекции"
+              placeholder={t("newCollection")}
+              aria-label={t("newCollectionLabel")}
               data-testid="new-collection"
               className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-sm text-ink"
             />
@@ -243,15 +249,15 @@ export function FavoritesPage() {
                   kind === k.key ? "bg-ink text-white" : "bg-card text-muted ring-1 ring-line hover:text-ink",
                 )}
               >
-                {k.label}
+                {t(k.label)}
               </button>
             ))}
           </div>
           {!items ? (
-            <p className="text-sm text-muted">Загрузка…</p>
+            <p className="text-sm text-muted">{tc("loading")}</p>
           ) : items.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-line py-12 text-center text-sm text-muted" data-testid="favorites-empty">
-              Пока пусто. Нажмите ☆ у задачи, партии, позиции или урока, чтобы сохранить сюда.
+              {t("empty")}
             </p>
           ) : (
             <>
@@ -268,7 +274,7 @@ export function FavoritesPage() {
               </ul>
               {items.length < total && (
                 <Button variant="secondary" onClick={() => void more()}>
-                  Показать ещё
+                  {tc("showMore")}
                 </Button>
               )}
             </>
@@ -291,7 +297,11 @@ function FavoriteCard({
   onToggle: (collectionId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const view = describe(f);
+  const t = useTranslations("favorites");
+  const td = useTranslations("dashboard");
+  const themeName = useThemeName();
+  const tag = useLocaleTag();
+  const view = describe(f, { t, td, themeName, tag });
   return (
     <li className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-3" data-kind={f.kind}>
       <Link href={view.href} className="flex gap-3">
@@ -318,12 +328,13 @@ function FavoriteCard({
             aria-expanded={open}
             data-testid="collections-toggle"
           >
-            Коллекции{f.collectionIds.length ? ` · ${f.collectionIds.length}` : ""}
+            {t("collectionsButton")}
+            {f.collectionIds.length ? ` · ${f.collectionIds.length}` : ""}
           </button>
           {open && (
             <div className="absolute left-0 top-full z-20 mt-1 w-56 rounded-xl border border-line bg-card p-2 shadow-lg">
               {collections.length === 0 ? (
-                <p className="p-2 text-xs text-muted">Создайте коллекцию слева</p>
+                <p className="p-2 text-xs text-muted">{t("createLeft")}</p>
               ) : (
                 collections.map((c) => (
                   <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-brand-50">
@@ -344,7 +355,7 @@ function FavoriteCard({
           onClick={onRemove}
           data-testid="favorite-remove"
         >
-          ★ Убрать
+          {t("remove")}
         </button>
       </div>
     </li>
@@ -361,14 +372,21 @@ interface View {
   icon?: string;
 }
 
-function describe(f: Favorite): View {
+interface Tx {
+  t: ReturnType<typeof useTranslations<"favorites">>;
+  td: ReturnType<typeof useTranslations<"dashboard">>;
+  themeName: (key: string) => string;
+  tag: string;
+}
+
+function describe(f: Favorite, { t, td, themeName, tag }: Tx): View {
   const d = f.data;
   switch (f.kind) {
     case "puzzle": {
       const fen = afterSetup(String(d.fen), String(d.setupMove ?? ""));
       return {
-        kindName: "Задача",
-        title: `Рейтинг ${String(d.rating)}`,
+        kindName: t("puzzle"),
+        title: t("puzzleTitle", { rating: String(d.rating) }),
         subtitle: ((d.themes as string[]) ?? []).slice(0, 4).map(themeName).join(", "),
         href: `/analysis?fen=${encodeURIComponent(fen)}`,
         fen,
@@ -378,16 +396,16 @@ function describe(f: Favorite): View {
     case "game": {
       const o = outcomeForUser(d.result as GameResult, d.userColor as "w" | "b");
       return {
-        kindName: "Партия",
-        title: `Бот ${String(d.engineLevel)} · ${o === "win" ? "победа" : o === "loss" ? "поражение" : o === "draw" ? "ничья" : "не закончена"}`,
-        subtitle: `${Math.ceil(Number(d.moveCount) / 2)} ход. · ${new Date(String(d.createdAt)).toLocaleDateString("ru-RU")}`,
+        kindName: t("game"),
+        title: t("gameTitle", { level: String(d.engineLevel), o: o ?? "none" }),
+        subtitle: `${td("moves", { n: Math.ceil(Number(d.moveCount) / 2) })} · ${new Date(String(d.createdAt)).toLocaleDateString(tag)}`,
         href: d.status === "active" ? `/play?game=${f.refId}` : `/analysis?game=${f.refId}`,
         icon: "♟️",
       };
     }
     case "position":
       return {
-        kindName: "Позиция",
+        kindName: t("position"),
         title: String(d.title),
         subtitle: String(d.note ?? ""),
         href: `/editor?fen=${encodeURIComponent(String(d.fen))}`,
@@ -395,7 +413,7 @@ function describe(f: Favorite): View {
       };
     case "lesson":
       return {
-        kindName: "Урок",
+        kindName: t("lesson"),
         title: String(d.title),
         subtitle: String(d.courseTitle ?? ""),
         href: `/learn/${String(d.slug)}`,

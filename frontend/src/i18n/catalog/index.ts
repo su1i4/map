@@ -10,6 +10,8 @@ import { play } from "./play";
 import { puzzleThemes } from "./puzzle-themes";
 import { puzzles } from "./puzzles";
 import { progress } from "./progress";
+import { history } from "./history";
+import { favorites } from "./favorites";
 import type { Catalog } from "./types";
 
 /**
@@ -29,4 +31,6 @@ export const catalog = {
   puzzleThemes,
   puzzles,
   progress,
+  history,
+  favorites,
 } satisfies Catalog;
