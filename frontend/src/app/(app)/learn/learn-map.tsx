@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { learnApi } from "@/entities/lesson/api";
+import { useLevelTitle } from "@/entities/lesson/i18n";
 import type { LearnMap, LessonStatus } from "@/entities/lesson/types";
 import { cn } from "@/shared/lib/cn";
 import { ErrorAlert } from "@/shared/ui/alert";
@@ -18,6 +20,8 @@ const STATUS_ICON: Record<LessonStatus, string> = {
 export function LearnMapView() {
   const [data, setData] = useState<LearnMap | null>(null);
   const [failed, setFailed] = useState(false);
+  const t = useTranslations("learn");
+  const levelTitle = useLevelTitle();
 
   useEffect(() => {
     let alive = true;
@@ -30,7 +34,7 @@ export function LearnMapView() {
     };
   }, []);
 
-  if (failed) return <ErrorAlert>Не удалось загрузить уроки. Обновите страницу.</ErrorAlert>;
+  if (failed) return <ErrorAlert>{t("loadFailed")}</ErrorAlert>;
   if (!data) return <FullScreenLoader />;
 
   const all = data.levels.flatMap((l) => l.courses.flatMap((c) => c.lessons));
@@ -45,9 +49,9 @@ export function LearnMapView() {
     <div className="flex flex-col gap-8">
       <section className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-line bg-card p-5">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-ink">Обучение</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted">
-            Пройдено {done} из {all.length} уроков
+            {t("doneOf", { done, total: all.length })}
           </p>
           <div className="mt-3 h-2.5 w-64 max-w-full overflow-hidden rounded-full bg-line">
             <div className="h-full bg-brand-600" style={{ width: `${all.length ? (done / all.length) * 100 : 0}%` }} />
@@ -55,7 +59,7 @@ export function LearnMapView() {
         </div>
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <div className="text-xs text-muted">Опыт</div>
+            <div className="text-xs text-muted">{t("xp")}</div>
             <div className="text-2xl font-bold tabular-nums text-ink" data-testid="xp">
               {data.xp} XP
             </div>
@@ -66,7 +70,7 @@ export function LearnMapView() {
               className="inline-flex h-12 items-center rounded-xl bg-brand-600 px-6 font-semibold text-white hover:bg-brand-700"
               data-testid="continue-learning"
             >
-              {current.status === "in_progress" ? "Продолжить" : done ? "Следующий урок" : "Начать"}
+              {current.status === "in_progress" ? t("continue") : done ? t("nextLesson") : t("start")}
             </Link>
           )}
         </div>
@@ -74,14 +78,14 @@ export function LearnMapView() {
 
       {all.length === 0 && (
         <ErrorAlert>
-          Уроков пока нет. Загрузите стартовые уроки: <code>npm run lessons:seed</code> (см. README).
+          {t.rich("empty", { cmd: () => <code>npm run lessons:seed</code> })}
         </ErrorAlert>
       )}
 
       {data.levels.map((level) => (
         <section key={level.level}>
           <h2 className="text-lg font-bold text-ink">
-            Уровень {level.level} · {level.title}
+            {t("levelLine", { level: level.level, title: levelTitle(level.level, level.title) })}
           </h2>
           <div className="mt-3 grid gap-4 lg:grid-cols-2">
             {level.courses.map((course) => {
@@ -100,7 +104,7 @@ export function LearnMapView() {
                         {course.title}
                         {course.premium && (
                           <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 align-middle text-[11px] font-semibold text-ink">
-                            👑 Premium
+                            {t("premiumBadge")}
                           </span>
                         )}
                       </h3>
@@ -142,7 +146,7 @@ export function LearnMapView() {
                           {locked ? (
                             <div
                               className="flex items-center gap-3 rounded-xl px-2 py-2 opacity-70"
-                              title={paywall ? "Курс доступен в Premium" : "Сначала пройдите предыдущий урок"}
+                              title={paywall ? t("premiumCourse") : t("finishPrevious")}
                             >
                               {body}
                             </div>
@@ -157,7 +161,7 @@ export function LearnMapView() {
                   </ol>
                   {paywall && (
                     <Link href="/pricing" className="mt-2 inline-block text-sm font-semibold text-brand-600 hover:underline">
-                      Открыть с Premium →
+                      {t("openPremium")}
                     </Link>
                   )}
                 </div>

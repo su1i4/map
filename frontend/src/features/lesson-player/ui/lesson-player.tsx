@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { learnApi } from "@/entities/lesson/api";
 import { notifyProgress } from "@/entities/progress/api";
@@ -13,7 +14,7 @@ import {
 import { ApiError } from "@/shared/api/errors";
 import { playMoveSound } from "@/shared/lib/chess/sound";
 import { cn } from "@/shared/lib/cn";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { Button } from "@/shared/ui/button";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { ChoiceStep, ClickSquaresStep, PlacePieceStep } from "./steps/choice-squares";
@@ -51,6 +52,8 @@ export function LessonPlayer({ lesson, mode = "live", onExit, headerExtra }: Pro
   const [finished, setFinished] = useState<CompleteResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useTranslations("learn");
+  const errText = useErrorText();
   // ключ перемонтирует шаг при «пройти заново»
   const [round, setRound] = useState(0);
 
@@ -98,7 +101,7 @@ export function LessonPlayer({ lesson, mode = "live", onExit, headerExtra }: Pro
       notifyProgress();
       playMoveSound(res.passed ? "end" : "move");
     } catch (e) {
-      setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
     } finally {
       setSubmitting(false);
     }
@@ -127,11 +130,11 @@ export function LessonPlayer({ lesson, mode = "live", onExit, headerExtra }: Pro
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <div className="flex items-center gap-3">
         {mode === "live" ? (
-          <Link href="/learn" className="text-sm font-medium text-muted hover:text-ink" aria-label="К карте обучения">
+          <Link href="/learn" className="text-sm font-medium text-muted hover:text-ink" aria-label={t("toMap")}>
             ✕
           </Link>
         ) : (
-          <button className="text-sm font-medium text-muted hover:text-ink" onClick={onExit} aria-label="Закрыть предпросмотр">
+          <button className="text-sm font-medium text-muted hover:text-ink" onClick={onExit} aria-label={t("closePreview")}>
             ✕
           </button>
         )}
@@ -159,24 +162,24 @@ export function LessonPlayer({ lesson, mode = "live", onExit, headerExtra }: Pro
         <StepView key={`${round}-${index}`} step={step} onResult={onResult} />
       </section>
 
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <ErrorAlert>{errText(error)}</ErrorAlert>}
 
       <div className="flex items-center justify-between gap-3">
         <Button variant="ghost" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0}>
-          ← Назад
+          {t("back")}
         </Button>
         {index < total - 1 ? (
           <Button onClick={() => setIndex((i) => i + 1)} disabled={!canGoNext} data-testid="next-step">
-            Дальше →
+            {t("next")}
           </Button>
         ) : (
           <Button onClick={() => void finish()} disabled={!canGoNext} loading={submitting} data-testid="finish-lesson">
-            Завершить урок
+            {t("finish")}
           </Button>
         )}
       </div>
       {interactive && !canGoNext && (
-        <p className="-mt-2 text-right text-xs text-muted">Выполните задание, чтобы продолжить</p>
+        <p className="-mt-2 text-right text-xs text-muted">{t("doTask")}</p>
       )}
     </div>
   );
@@ -214,28 +217,32 @@ function ResultScreen({
   onRestart: () => void;
   onExit?: () => void;
 }) {
+  const t = useTranslations("learn");
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-10 text-center" data-testid="lesson-result">
       <div className="text-6xl" aria-hidden>
         {result.passed ? "🏆" : "📚"}
       </div>
-      <h1 className="text-2xl font-bold text-ink">{result.passed ? "Урок пройден!" : "Почти получилось"}</h1>
+      <h1 className="text-2xl font-bold text-ink">{result.passed ? t("passed") : t("almost")}</h1>
       <p className="text-muted">
-        Верно {result.correct} из {result.total} заданий ·{" "}
+        {t("score", { correct: result.correct, total: result.total })}
         <span className={cn("font-semibold", result.passed ? "text-brand-700" : "text-danger")}>{result.score}%</span>
-        {!result.passed && " (нужно 70%)"}
+        {!result.passed && t("need70")}
       </p>
       {mode === "live" && result.correct < result.total && (
         <p className="text-sm text-muted" data-testid="mistakes-to-review">
-          Ошибки из урока попадут в{" "}
-          <Link href="/review" className="font-semibold text-brand-600 hover:underline">
-            повтор ошибок
-          </Link>
+          {t.rich("mistakesToReview", {
+            link: (chunks) => (
+              <Link href="/review" className="font-semibold text-brand-600 hover:underline">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       )}
       {result.xpGained > 0 && (
         <p className="rounded-full bg-gold/20 px-4 py-1 text-sm font-semibold text-ink" data-testid="xp-gained">
-          +{result.xpGained} XP · всего {result.xp}
+          {t("xpGained", { gained: result.xpGained, total: result.xp })}
         </p>
       )}
       <div className="mt-2 flex w-full flex-col gap-2">
@@ -244,19 +251,19 @@ function ResultScreen({
             href={`/learn/${lesson.nextLesson.slug}`}
             className="inline-flex h-12 items-center justify-center rounded-xl bg-brand-600 font-semibold text-white hover:bg-brand-700"
           >
-            Следующий урок: {lesson.nextLesson.title}
+            {t("nextLessonTitle", { title: lesson.nextLesson.title })}
           </Link>
         )}
         <Button variant={result.passed ? "secondary" : "primary"} className="h-12" onClick={onRestart}>
-          Пройти ещё раз
+          {t("retry")}
         </Button>
         {mode === "live" ? (
           <Link href="/learn" className="inline-flex h-12 items-center justify-center rounded-xl text-sm font-semibold text-muted hover:text-ink">
-            К карте обучения
+            {t("toMap")}
           </Link>
         ) : (
           <Button variant="ghost" onClick={onExit}>
-            Закрыть предпросмотр
+            {t("closePreview")}
           </Button>
         )}
       </div>

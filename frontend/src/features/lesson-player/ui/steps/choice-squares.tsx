@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { LessonStep } from "@/entities/lesson/types";
 import { putPiece } from "@/shared/lib/chess/placement";
@@ -12,7 +13,8 @@ type Choice = Extract<LessonStep, { type: "choice" }>;
 type ClickSquares = Extract<LessonStep, { type: "clickSquares" }>;
 type PlacePiece = Extract<LessonStep, { type: "placePiece" }>;
 
-const PIECE_NAMES: Record<string, string> = { K: "короля", Q: "ферзя", R: "ладью", B: "слона", N: "коня", P: "пешку" };
+const PIECES = ["K", "Q", "R", "B", "N", "P"] as const;
+const isPiece = (p: string): p is (typeof PIECES)[number] => (PIECES as readonly string[]).includes(p);
 
 export function ChoiceStep({ step, onResult }: StepProps<Choice>) {
   const [picked, setPicked] = useState<number | null>(null);
@@ -61,6 +63,7 @@ export function ChoiceStep({ step, onResult }: StepProps<Choice>) {
 }
 
 export function ClickSquaresStep({ step, onResult }: StepProps<ClickSquares>) {
+  const t = useTranslations("learn");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [checked, setChecked] = useState<null | { ok: boolean; missing: string[]; extra: string[] }>(null);
   const [reported, setReported] = useState(false);
@@ -101,11 +104,11 @@ export function ClickSquaresStep({ step, onResult }: StepProps<ClickSquares>) {
       </BoardBox>
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm text-muted" data-testid="selected-count">
-          Отмечено: {selected.size}
+          {t("marked", { n: selected.size })}
         </span>
         {!checked?.ok && (
           <Button onClick={check} disabled={selected.size === 0} className="h-10 text-sm" data-testid="check-squares">
-            Проверить
+            {t("check")}
           </Button>
         )}
       </div>
@@ -113,7 +116,7 @@ export function ClickSquaresStep({ step, onResult }: StepProps<ClickSquares>) {
         <Feedback ok={checked.ok}>
           {checked.ok
             ? step.explanation
-            : `Пропущено полей: ${checked.missing.length} (жёлтые), лишних: ${checked.extra.length} (красные). Исправьте и проверьте снова.`}
+            : t("squaresWrong", { missing: checked.missing.length, extra: checked.extra.length })}
         </Feedback>
       )}
     </div>
@@ -121,6 +124,7 @@ export function ClickSquaresStep({ step, onResult }: StepProps<ClickSquares>) {
 }
 
 export function PlacePieceStep({ step, onResult }: StepProps<PlacePiece>) {
+  const t = useTranslations("learn");
   const [square, setSquare] = useState<string | null>(null);
   const [reported, setReported] = useState(false);
   const ok = square !== null && step.squares.includes(square);
@@ -144,8 +148,10 @@ export function PlacePieceStep({ step, onResult }: StepProps<PlacePiece>) {
     <div className="flex flex-col gap-4">
       <StepText>{step.text}</StepText>
       <p className="text-sm text-muted">
-        Нажмите на поле, чтобы поставить {step.piece[0] === "w" ? "белую" : "чёрную"}{" "}
-        {PIECE_NAMES[step.piece[1]] ?? "фигуру"}
+        {t("placeHint", {
+          color: step.piece[0],
+          piece: isPiece(step.piece[1]) ? t(`piece.${step.piece[1]}`) : t("pieceFallback"),
+        })}
       </p>
       <BoardBox>
         <ChessBoard fen={fen} movable="none" highlights={highlights} onSquareClick={place} id="lesson-board" />
@@ -153,8 +159,8 @@ export function PlacePieceStep({ step, onResult }: StepProps<PlacePiece>) {
       {square && (
         <Feedback ok={ok}>
           {ok
-            ? step.explanation ?? (step.squares.length > 1 ? `Подходили и другие поля: ${step.squares.join(", ")}` : null)
-            : "Здесь не получается. Нажмите на другое поле."}
+            ? step.explanation ?? (step.squares.length > 1 ? t("otherSquares", { list: step.squares.join(", ") }) : null)
+            : t("notHere")}
         </Feedback>
       )}
     </div>

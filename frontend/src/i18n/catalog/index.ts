@@ -12,6 +12,8 @@ import { puzzles } from "./puzzles";
 import { progress } from "./progress";
 import { history } from "./history";
 import { favorites } from "./favorites";
+import { billing } from "./billing";
+import { learn } from "./learn";
 import type { Catalog } from "./types";
 
 /**
@@ -33,4 +35,6 @@ export const catalog = {
   progress,
   history,
   favorites,
+  billing,
+  learn,
 } satisfies Catalog;

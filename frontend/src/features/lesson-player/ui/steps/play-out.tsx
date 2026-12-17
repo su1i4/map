@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Chess } from "chess.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LessonStep } from "@/entities/lesson/types";
@@ -14,6 +15,7 @@ import { BoardBox, Feedback, StepText, type StepProps } from "./common";
 type PlayOut = Extract<LessonStep, { type: "playOut" }>;
 
 export function PlayOutStep({ step, onResult }: StepProps<PlayOut>) {
+  const t = useTranslations("learn");
   const { engine, status: engineStatus, restart } = useEngine();
   const [moves, setMoves] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -84,8 +86,7 @@ export function PlayOutStep({ step, onResult }: StepProps<PlayOut>) {
     <div className="flex flex-col gap-4">
       <StepText>{step.text}</StepText>
       <p className="text-sm text-muted" data-testid="playout-counter">
-        {step.goal === "mate" ? "Цель: поставить мат" : "Цель: провести пешку в ферзи"} · ходов: {state.solverMoves} из{" "}
-        {step.maxMoves}
+        {t("goal", { goal: step.goal, used: state.solverMoves, max: step.maxMoves })}
       </p>
       <BoardBox>
         <ChessBoard
@@ -99,29 +100,29 @@ export function PlayOutStep({ step, onResult }: StepProps<PlayOut>) {
       </BoardBox>
       {engineStatus === "error" && (
         <Feedback ok={false}>
-          Движок не загрузился.{" "}
+          {t("engineFailed")}{" "}
           <button className="font-semibold underline" onClick={restart}>
-            Перезапустить
+            {t("restart")}
           </button>
         </Feedback>
       )}
       {botTurn && engineStatus !== "error" && (
         <p className="flex items-center gap-2 text-sm text-muted">
-          <Spinner className="size-4" /> Соперник думает…
+          <Spinner className="size-4" /> {t("opponentThinking")}
         </p>
       )}
       {state.over && (
         <>
           <Feedback ok={state.won}>
             {state.won
-              ? "Цель достигнута!"
+              ? t("goalReached")
               : state.chess.isStalemate()
-                ? "Это пат — ничья. Попробуйте ещё раз, оставляйте королю свободные поля."
-                : "Не получилось уложиться в ходы. Попробуйте ещё раз."}
+                ? t("stalemate")
+                : t("outOfMoves")}
           </Feedback>
           {!state.won && (
             <Button variant="secondary" className="h-10 text-sm" onClick={reset}>
-              Начать заново
+              {t("restartTask")}
             </Button>
           )}
         </>

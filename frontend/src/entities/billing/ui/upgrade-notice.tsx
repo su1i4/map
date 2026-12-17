@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { cn } from "@/shared/lib/cn";
 
 /** Плашка «нужен Premium / лимит исчерпан» со ссылкой на тарифы. */
@@ -11,6 +12,7 @@ export function UpgradeNotice({
   text?: string;
   className?: string;
 }) {
+  const t = useTranslations("billing");
   return (
     <div
       className={cn("rounded-2xl border border-gold/60 bg-gold/10 p-5", className)}
@@ -26,7 +28,7 @@ export function UpgradeNotice({
         href="/pricing"
         className="mt-3 inline-flex h-10 items-center rounded-xl bg-ink px-4 text-sm font-semibold text-white hover:bg-ink/90"
       >
-        Смотреть Premium
+        {t("seePremium")}
       </Link>
     </div>
   );

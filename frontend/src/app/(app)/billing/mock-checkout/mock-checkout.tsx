@@ -1,10 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { billingApi, type PaymentInfo } from "@/entities/billing/api";
 import { ApiError } from "@/shared/api/errors";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { Button } from "@/shared/ui/button";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
@@ -19,13 +20,15 @@ export function MockCheckout() {
   const [payment, setPayment] = useState<PaymentInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const t = useTranslations("billing");
+  const errText = useErrorText();
 
   useEffect(() => {
     let alive = true;
     billingApi
       .payment(id)
       .then((p) => alive && setPayment(p))
-      .catch((e) => alive && setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR")));
+      .catch((e) => alive && setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
     return () => {
       alive = false;
     };
@@ -37,7 +40,7 @@ export function MockCheckout() {
       await billingApi.mockComplete(id, status);
       router.replace(`/billing?payment=${id}`);
     } catch (e) {
-      setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
       setBusy(null);
     }
   };
@@ -46,24 +49,24 @@ export function MockCheckout() {
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-4 py-10" data-testid="mock-checkout">
       <p className="rounded-xl bg-gold/20 px-3 py-2 text-center text-xs font-semibold text-ink">
-        Тестовый режим оплаты — деньги не списываются
+        {t("testMode")}
       </p>
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <ErrorAlert>{errText(error)}</ErrorAlert>}
       {payment && (
         <section className="rounded-2xl border border-line bg-card p-6 text-center">
-          <p className="text-sm text-muted">ChessPath Premium · {payment.period === "month" ? "1 месяц" : "1 год"}</p>
-          <p className="mt-2 text-4xl font-bold text-ink">{payment.amount} сом</p>
+          <p className="text-sm text-muted">{t("checkoutItem", { period: payment.period })}</p>
+          <p className="mt-2 text-4xl font-bold text-ink">{t("priceLine", { price: payment.amount })}</p>
           {payment.status === "pending" ? (
             <div className="mt-6 flex flex-col gap-2">
               <Button className="h-12" onClick={() => void complete("succeeded")} loading={busy === "succeeded"} data-testid="mock-pay">
-                Оплатить
+                {t("pay")}
               </Button>
               <Button variant="ghost" onClick={() => void complete("canceled")} loading={busy === "canceled"} data-testid="mock-cancel">
-                Отменить
+                {t("cancelPay")}
               </Button>
             </div>
           ) : (
-            <p className="mt-4 text-sm text-muted">Платёж уже завершён</p>
+            <p className="mt-4 text-sm text-muted">{t("alreadyDone")}</p>
           )}
         </section>
       )}

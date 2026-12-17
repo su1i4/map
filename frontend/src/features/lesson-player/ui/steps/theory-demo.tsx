@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Chess } from "chess.js";
 import { useMemo, useState } from "react";
 import type { LessonStep } from "@/entities/lesson/types";
@@ -33,6 +34,7 @@ export function TheoryStep({ step }: { step: Theory }) {
 }
 
 export function DemoStep({ step }: { step: Demo }) {
+  const t = useTranslations("learn");
   const [shown, setShown] = useState(0);
   const positions = useMemo(() => {
     const chess = new Chess(step.fen);
@@ -60,19 +62,19 @@ export function DemoStep({ step }: { step: Demo }) {
         <ChessBoard fen={cur.fen} movable="none" lastMove={cur.last} id="lesson-board" />
       </BoardBox>
       <div className="flex items-center justify-between gap-3">
-        <Button variant="secondary" className="h-10 px-4" onClick={() => go(shown - 1)} disabled={shown === 0} aria-label="Назад">
+        <Button variant="secondary" className="h-10 px-4" onClick={() => go(shown - 1)} disabled={shown === 0} aria-label={t("prevMove")}>
           ◀
         </Button>
         <div className="min-h-10 flex-1 text-center text-sm" data-testid="demo-comment">
           {cur.san && <span className="font-semibold text-ink">{cur.san}</span>}
           {comment && <span className="text-muted"> — {comment}</span>}
-          {shown === 0 && <span className="text-muted">Нажмите ▶, чтобы смотреть ходы ({step.moves.length})</span>}
+          {shown === 0 && <span className="text-muted">{t("pressPlay", { n: step.moves.length })}</span>}
         </div>
         <Button
           className="h-10 px-4"
           onClick={() => go(shown + 1)}
           disabled={shown === positions.length - 1}
-          aria-label="Следующий ход"
+          aria-label={t("nextMove")}
           data-testid="demo-next"
         >
           ▶

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { UpgradeNotice } from "@/entities/billing/ui/upgrade-notice";
@@ -9,12 +10,14 @@ import type { LessonData } from "@/entities/lesson/types";
 import { FavoriteButton } from "@/features/favorite-toggle";
 import { LessonPlayer } from "@/features/lesson-player";
 import { ApiError } from "@/shared/api/errors";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
 
 export function LessonPage() {
   const { slug } = useParams<{ slug: string }>();
+  const t = useTranslations("learn");
+  const errText = useErrorText();
   const [state, setState] = useState<{ slug: string; lesson?: LessonData; error?: string; code?: string } | null>(null);
 
   useEffect(() => {
@@ -24,7 +27,7 @@ export function LessonPage() {
       .then((lesson) => alive && setState({ slug, lesson }))
       .catch((e) => {
         const code = e instanceof ApiError ? e.code : "UNKNOWN_ERROR";
-        if (alive) setState({ slug, error: errorMessage(code), code });
+        if (alive) setState({ slug, error: code, code });
       });
     return () => {
       alive = false;
@@ -36,12 +39,12 @@ export function LessonPage() {
     return (
       <div className="mx-auto max-w-md py-10">
         {state.code === "PREMIUM_REQUIRED" ? (
-          <UpgradeNotice title="Этот курс доступен в Premium" text="Оформите подписку, чтобы открыть все курсы." />
+          <UpgradeNotice title={t("premiumTitle")} text={t("premiumText")} />
         ) : (
-          <ErrorAlert>{state.error}</ErrorAlert>
+          <ErrorAlert>{errText(state.error ?? "UNKNOWN_ERROR")}</ErrorAlert>
         )}
         <Link href="/learn" className="mt-4 inline-block font-semibold text-brand-600 hover:underline">
-          ← К карте обучения
+          {t("backToMap")}
         </Link>
       </div>
     );

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import type { StepAnswer } from "@/entities/lesson/types";
@@ -22,6 +23,7 @@ export function StepText({ children, className }: { children: string; className?
 }
 
 export function Feedback({ ok, children }: { ok: boolean; children?: ReactNode }) {
+  const t = useTranslations("learn");
   return (
     <div
       role="status"
@@ -32,7 +34,7 @@ export function Feedback({ ok, children }: { ok: boolean; children?: ReactNode }
         ok ? "bg-brand-50 text-brand-700" : "bg-danger-bg text-danger",
       )}
     >
-      <p className="font-semibold">{ok ? "✓ Верно!" : "✕ Не совсем"}</p>
+      <p className="font-semibold">{ok ? t("correct") : t("notQuite")}</p>
       {children && <div className="mt-1 text-ink">{children}</div>}
     </div>
   );
