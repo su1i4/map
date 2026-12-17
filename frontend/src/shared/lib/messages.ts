@@ -14,11 +14,3 @@ export function useErrorText(): (code: string) => string {
   return useCallback((code: string) => t(isErrorCode(code) ? code : "UNKNOWN_ERROR"), [t]);
 }
 
-/** Время окончания блокировки (часы:минуты) в формате языка. */
-export function formatLockedUntil(iso: unknown, localeTag: string): string | null {
-  if (typeof iso !== "string") return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleTimeString(localeTag, { hour: "2-digit", minute: "2-digit" });
-}
-

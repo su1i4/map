@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { progressApi, type Overview } from "@/entities/progress/api";
 import { useAchievementText, useRecommendationText } from "@/entities/progress/i18n";
 import { useThemeName } from "@/entities/puzzle/themes";
-import { useLocaleTag } from "@/i18n/use-locale-tag";
+import { useFormat } from "@/i18n/format";
 import { ApiError } from "@/shared/api/errors";
 import { cn } from "@/shared/lib/cn";
 import { useErrorText } from "@/shared/lib/messages";
@@ -32,7 +32,7 @@ export function ProgressPage() {
   const themeName = useThemeName();
   const recText = useRecommendationText();
   const achText = useAchievementText();
-  const tag = useLocaleTag();
+  const fmt = useFormat();
   const skillTitle = (key: string, fallback: string) =>
     key in SKILL_KEYS ? t(`skill.${key as keyof typeof SKILL_KEYS}`) : fallback;
 
@@ -251,7 +251,7 @@ export function ProgressPage() {
                 <p className="text-sm font-semibold text-ink">{achText(a).title}</p>
                 <p className="text-xs text-muted">{achText(a).text}</p>
                 {a.unlockedAt && (
-                  <p className="mt-0.5 text-[11px] text-muted">{new Date(a.unlockedAt).toLocaleDateString(tag)}</p>
+                  <p className="mt-0.5 text-[11px] text-muted">{fmt.date(a.unlockedAt)}</p>
                 )}
               </div>
             </li>

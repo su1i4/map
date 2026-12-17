@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { billingApi, type BillingMe, type FreeLimits, type PlanInfo, type PlanPeriod, type PromoCheck } from "@/entities/billing/api";
 import { ApiError } from "@/shared/api/errors";
 import { cn } from "@/shared/lib/cn";
-import { useLocaleTag } from "@/i18n/use-locale-tag";
+import { useFormat } from "@/i18n/format";
 import { useErrorText } from "@/shared/lib/messages";
 import { Button } from "@/shared/ui/button";
 import { ErrorAlert } from "@/shared/ui/alert";
@@ -23,7 +23,7 @@ export function PricingPage() {
   const [error, setError] = useState<string | null>(null);
   const t = useTranslations("billing");
   const errText = useErrorText();
-  const tag = useLocaleTag();
+  const fmt = useFormat();
 
   useEffect(() => {
     let alive = true;
@@ -95,7 +95,7 @@ export function PricingPage() {
           <p className="mt-3 inline-block rounded-full bg-gold/20 px-4 py-1 text-sm font-semibold text-ink" data-testid="already-premium">
             {me.staff
               ? t("staffAccess")
-              : t("activeUntil", { date: new Date(me.premiumUntil!).toLocaleDateString(tag) })}
+              : t("activeUntil", { date: fmt.date(me.premiumUntil!) })}
           </p>
         )}
       </div>
@@ -103,7 +103,7 @@ export function PricingPage() {
 
       {f && (
         <div className="grid gap-4 md:grid-cols-2">
-          <section className="rounded-2xl border border-line bg-card p-6">
+          <section className="min-w-0 rounded-2xl border border-line bg-card p-6">
             <h2 className="text-xl font-bold text-ink">Free</h2>
             <p className="mt-1 text-3xl font-bold text-ink">{t("freePrice")}</p>
             <ul className="mt-4 flex flex-col gap-2 text-sm text-ink">
@@ -114,9 +114,9 @@ export function PricingPage() {
               <Feature>{t("fFavorites", { fav: f.favorites, coll: f.collections })}</Feature>
             </ul>
           </section>
-          <section className="rounded-2xl border-2 border-gold bg-card p-6 shadow-md">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-ink">Premium 👑</h2>
+          <section className="min-w-0 rounded-2xl border-2 border-gold bg-card p-6 shadow-md">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xl font-bold text-ink">{t("premium")}</h2>
               <div className="flex rounded-xl bg-line/50 p-1 text-sm" role="radiogroup" aria-label={t("period")}>
                 {(["month", "year"] as PlanPeriod[]).map((p) => (
                   <button

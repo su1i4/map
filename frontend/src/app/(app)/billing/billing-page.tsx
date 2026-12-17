@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { billingApi, type BillingMe, type PaymentInfo } from "@/entities/billing/api";
 import { ApiError } from "@/shared/api/errors";
 import { cn } from "@/shared/lib/cn";
-import { useLocaleTag } from "@/i18n/use-locale-tag";
+import { useFormat } from "@/i18n/format";
 import { useErrorText } from "@/shared/lib/messages";
 import { Button } from "@/shared/ui/button";
 import { ErrorAlert } from "@/shared/ui/alert";
@@ -32,7 +32,7 @@ export function BillingPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const t = useTranslations("billing");
   const errText = useErrorText();
-  const tag = useLocaleTag();
+  const fmt = useFormat();
 
   const load = async () => {
     const [m, p] = await Promise.all([billingApi.me(), billingApi.payments()]);
@@ -59,7 +59,7 @@ export function BillingPage() {
     setError(null);
     try {
       const res = await billingApi.redeem(code);
-      setNotice(t("promoActivated", { date: new Date(res.premiumUntil).toLocaleDateString(tag) }));
+      setNotice(t("promoActivated", { date: fmt.date(res.premiumUntil) }));
       setCode("");
       await load();
     } catch (e) {
@@ -96,7 +96,7 @@ export function BillingPage() {
       )}
       {granted && !current && (
         <p className="rounded-2xl border border-brand-500/40 bg-brand-50 p-4 font-semibold text-ink" role="status">
-          {t("promoActivated", { date: new Date(granted).toLocaleDateString(tag) })}
+          {t("promoActivated", { date: fmt.date(granted) })}
         </p>
       )}
       {notice && (
@@ -117,7 +117,7 @@ export function BillingPage() {
               ? t("staffAll")
               : me.premiumUntil
                 ? t("validUntil", {
-                    date: new Date(me.premiumUntil).toLocaleDateString(tag, { day: "numeric", month: "long", year: "numeric" }),
+                    date: fmt.date(me.premiumUntil, "long"),
                   })
                 : t("freeDesc")}
           </p>
@@ -182,7 +182,7 @@ export function BillingPage() {
                 <span className="text-muted">
                   {p.currency === "KGS" ? t("priceLine", { price: p.amount }) : `${p.amount} ${p.currency}`}
                 </span>
-                <span className="ml-auto text-xs text-muted">{new Date(p.createdAt).toLocaleString(tag, { dateStyle: "short", timeStyle: "short" })}</span>
+                <span className="ml-auto text-xs text-muted">{fmt.date(p.createdAt, "dateTime")}</span>
               </li>
             ))}
           </ul>

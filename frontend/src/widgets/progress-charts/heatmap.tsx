@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { useLocaleTag } from "@/i18n/use-locale-tag";
+import { useFormat } from "@/i18n/format";
 import { cn } from "@/shared/lib/cn";
 
 interface Day {
@@ -15,10 +15,10 @@ interface Day {
 /** Календарь активности: колонки — недели (Пн…Вс), цвет — сколько действий за день. */
 export function ActivityHeatmap({ days, from, today }: { days: Day[]; from: string; today: string }) {
   const t = useTranslations("progress");
-  const tag = useLocaleTag();
+  const fmt = useFormat();
   const weekdays = t("weekdays").split(",");
   const formatDay = (day: string) =>
-    new Date(`${day}T00:00:00Z`).toLocaleDateString(tag, { day: "numeric", month: "long", timeZone: "UTC" });
+    fmt.date(new Date(`${day}T00:00:00Z`), "dayMonth", true);
   const byDay = new Map(days.map((d) => [d.day, d]));
   // Начинаем с понедельника недели, в которую попадает from
   const start = new Date(`${from}T00:00:00Z`);

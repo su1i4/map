@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { gamesApi, outcomeForUser, type GameFilters, type GameSummary } from "@/entities/game/api";
 import { historyApi, type LessonHistoryItem, type PuzzleHistoryItem } from "@/entities/progress/api";
 import { useThemeName } from "@/entities/puzzle/themes";
-import { useLocaleTag } from "@/i18n/use-locale-tag";
+import { useFormat } from "@/i18n/format";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
 import { FenThumb } from "@/shared/ui/chess/fen-thumb";
@@ -151,7 +151,7 @@ function PuzzleHistory({
   const t = useTranslations("history");
   const tc = useTranslations("common");
   const themeName = useThemeName();
-  const tag = useLocaleTag();
+  const fmt = useFormat();
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-4">
@@ -224,7 +224,7 @@ function PuzzleHistory({
                   <p className="mt-1 text-[11px] text-muted">
                     {t(`modeName.${p.mode}`)}
                     {p.hintUsed ? t("withHint") : ""}
-                    {p.finishedAt ? ` · ${new Date(p.finishedAt).toLocaleString(tag, { dateStyle: "short", timeStyle: "short" })}` : ""}
+                    {p.finishedAt ? ` · ${fmt.date(p.finishedAt, "dateTime")}` : ""}
                   </p>
                 </div>
               </li>
@@ -263,7 +263,7 @@ function GameHistory({ outcome, onFilter }: { outcome: string; onFilter: (p: Rec
   const tc = useTranslations("common");
   const td = useTranslations("dashboard");
   const tg = useTranslations("game");
-  const tag = useLocaleTag();
+  const fmt = useFormat();
   return (
     <section className="flex flex-col gap-3">
       <Select
@@ -319,7 +319,7 @@ function GameHistory({ outcome, onFilter }: { outcome: string; onFilter: (p: Rec
                     </span>
                     {g.accuracy !== null && <span className="text-sm text-muted">{td("accuracy", { value: g.accuracy.toFixed(1) })}</span>}
                     <span className="ml-auto text-xs text-muted">
-                      {new Date(g.createdAt).toLocaleDateString(tag, { day: "numeric", month: "short", year: "numeric" })}
+                      {fmt.date(g.createdAt, "shortYear")}
                     </span>
                   </Link>
                 </li>
@@ -340,7 +340,7 @@ function GameHistory({ outcome, onFilter }: { outcome: string; onFilter: (p: Rec
 function LessonHistory() {
   const t = useTranslations("history");
   const tc = useTranslations("common");
-  const tag = useLocaleTag();
+  const fmt = useFormat();
   const [items, setItems] = useState<LessonHistoryItem[] | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -381,7 +381,7 @@ function LessonHistory() {
             <span className="text-sm font-medium text-ink">{l.title}</span>
             <span className="text-sm text-muted">{l.courseTitle}</span>
             {l.bestScore > 0 && <span className="text-sm text-muted">{t("bestScore", { n: l.bestScore })}</span>}
-            <span className="ml-auto text-xs text-muted">{new Date(l.updatedAt).toLocaleDateString(tag)}</span>
+            <span className="ml-auto text-xs text-muted">{fmt.date(l.updatedAt)}</span>
           </Link>
         </li>
       ))}

@@ -12,7 +12,7 @@ import {
   type FavoriteKind,
 } from "@/entities/progress/api";
 import { useThemeName } from "@/entities/puzzle/themes";
-import { useLocaleTag } from "@/i18n/use-locale-tag";
+import { useFormat } from "@/i18n/format";
 import { ApiError } from "@/shared/api/errors";
 import { cn } from "@/shared/lib/cn";
 import { useErrorText } from "@/shared/lib/messages";
@@ -300,8 +300,8 @@ function FavoriteCard({
   const t = useTranslations("favorites");
   const td = useTranslations("dashboard");
   const themeName = useThemeName();
-  const tag = useLocaleTag();
-  const view = describe(f, { t, td, themeName, tag });
+  const fmt = useFormat();
+  const view = describe(f, { t, td, themeName, fmt });
   return (
     <li className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-3" data-kind={f.kind}>
       <Link href={view.href} className="flex gap-3">
@@ -376,10 +376,10 @@ interface Tx {
   t: ReturnType<typeof useTranslations<"favorites">>;
   td: ReturnType<typeof useTranslations<"dashboard">>;
   themeName: (key: string) => string;
-  tag: string;
+  fmt: ReturnType<typeof useFormat>;
 }
 
-function describe(f: Favorite, { t, td, themeName, tag }: Tx): View {
+function describe(f: Favorite, { t, td, themeName, fmt }: Tx): View {
   const d = f.data;
   switch (f.kind) {
     case "puzzle": {
@@ -398,7 +398,7 @@ function describe(f: Favorite, { t, td, themeName, tag }: Tx): View {
       return {
         kindName: t("game"),
         title: t("gameTitle", { level: String(d.engineLevel), o: o ?? "none" }),
-        subtitle: `${td("moves", { n: Math.ceil(Number(d.moveCount) / 2) })} · ${new Date(String(d.createdAt)).toLocaleDateString(tag)}`,
+        subtitle: `${td("moves", { n: Math.ceil(Number(d.moveCount) / 2) })} · ${fmt.date(String(d.createdAt))}`,
         href: d.status === "active" ? `/play?game=${f.refId}` : `/analysis?game=${f.refId}`,
         icon: "♟️",
       };

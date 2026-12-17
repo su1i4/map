@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { gamesApi, outcomeForUser, type GameSummary } from "@/entities/game/api";
-import { useLocaleTag } from "@/i18n/use-locale-tag";
+import { useFormat } from "@/i18n/format";
 import { cn } from "@/shared/lib/cn";
 
 const OUTCOME = {
@@ -18,7 +18,7 @@ export function RecentGames() {
   const [failed, setFailed] = useState(false);
   const t = useTranslations("dashboard");
   const tg = useTranslations("game");
-  const tag = useLocaleTag();
+  const fmt = useFormat();
 
   useEffect(() => {
     let alive = true;
@@ -72,7 +72,7 @@ export function RecentGames() {
                     <span className="text-sm text-muted">{t("accuracy", { value: g.accuracy.toFixed(1) })}</span>
                   )}
                   <span className="ml-auto text-xs text-muted">
-                    {new Date(g.createdAt).toLocaleDateString(tag, { day: "numeric", month: "short" })}
+                    {fmt.date(g.createdAt, "dayMonthShort")}
                   </span>
                 </Link>
               </li>

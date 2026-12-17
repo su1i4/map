@@ -54,7 +54,11 @@ cd frontend && npm run build && (PORT=3000 npx next start > /tmp/web.log 2>&1 &)
 i18n: next-intl без префикса в URL, язык в cookie NEXT_LOCALE (src/i18n/request.ts), корневой layout: Suspense → IntlRoot.
 Тексты: src/i18n/catalog/*.ts, каждая строка — тройка [ru, ky, en] (TS не даст пропустить перевод).
 Ошибки API: useErrorText() из shared/lib/messages. Даты: useLocaleTag(). Переключатель: features/locale-switcher.
-Перевод экранов по одному; legacy errorMessage() удалить, когда grep ничего не найдёт.
+Перевод экранов ГОТОВ (все пользовательские экраны), errorMessage() удалён, даты через useFormat() (src/i18n/format.ts, кыргызский без Intl).
+ОСТАНОВЛЕНО ЗДЕСЬ (17.12, 12:55): исправлены переполнения на телефоне (pricing min-w-0, learn-map course-card min-w-0) — пересобрать фронт и прогнать e2e/stage6.mjs.
+Осталось в stage6: «Урок Premium-курса закрыт» — бэк проверяет замок раньше Premium; сделать проверку Premium ДО замка
+(learn.service lesson()/accessible()), а в stage6 брать курс уровня 0 (ORDER BY level ASC LIMIT 1).
+Дальше: e2e бэка, все браузерные сценарии (run, stage2..6; stage3 тест «theme-group» теперь по ключу), чистая установка, README (этап 6), zip, отчёт.
 Админка (уроки, промокоды) и содержимое уроков из базы — только русский (осознанно).
 
 ## Этап 6 — план

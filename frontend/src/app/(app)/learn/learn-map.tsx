@@ -94,7 +94,7 @@ export function LearnMapView() {
               return (
                 <div
                   key={course.id}
-                  className="rounded-2xl border border-line bg-card p-4"
+                  className="min-w-0 rounded-2xl border border-line bg-card p-4"
                   data-testid="course-card"
                   data-premium={course.premium ? "1" : "0"}
                 >

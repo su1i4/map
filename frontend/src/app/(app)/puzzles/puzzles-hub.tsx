@@ -11,7 +11,7 @@ import {
   type PuzzleStats,
 } from "@/entities/puzzle/api";
 import { THEME_GROUPS, useThemeName, type ThemeGroupKey } from "@/entities/puzzle/themes";
-import { useLocaleTag } from "@/i18n/use-locale-tag";
+import { useFormat } from "@/i18n/format";
 import { cn } from "@/shared/lib/cn";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { ChessBoard } from "@/shared/ui/chess/chess-board";
@@ -34,7 +34,7 @@ export function PuzzlesHub() {
   const t = useTranslations("puzzles");
   const tt = useTranslations("puzzleThemes");
   const themeName = useThemeName();
-  const tag = useLocaleTag();
+  const fmt = useFormat();
 
   useEffect(() => {
     let alive = true;
@@ -165,7 +165,7 @@ export function PuzzlesHub() {
                     className="flex h-full flex-col justify-between rounded-2xl border border-line bg-card p-4 transition hover:-translate-y-0.5 hover:border-brand-500"
                   >
                     <span className="font-semibold text-ink">{themeName(th)}</span>
-                    <span className="mt-2 text-xs text-muted">{t("count", { n: (themes.get(th) ?? 0).toLocaleString(tag) })}</span>
+                    <span className="mt-2 text-xs text-muted">{t("count", { n: fmt.number(themes.get(th) ?? 0) })}</span>
                   </Link>
                 </li>
               ))}
