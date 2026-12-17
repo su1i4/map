@@ -22,7 +22,3 @@ export function formatLockedUntil(iso: unknown, localeTag: string): string | nul
   return date.toLocaleTimeString(localeTag, { hour: "2-digit", minute: "2-digit" });
 }
 
-/** @deprecated временно, до перевода всех экранов */
-export function errorMessage(code: string): string {
-  return (isErrorCode(code) ? catalog.errors[code] : catalog.errors.UNKNOWN_ERROR)[0];
-}

@@ -5,11 +5,12 @@ import { promoAdminApi, type PromoAdmin } from "@/entities/billing/api";
 import { useSessionStore } from "@/entities/session";
 import { ApiError } from "@/shared/api/errors";
 import { cn } from "@/shared/lib/cn";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { Button } from "@/shared/ui/button";
 import { ErrorAlert } from "@/shared/ui/alert";
 
 export function PromoAdminPage() {
+  const errorMessage = useErrorText();
   const role = useSessionStore((s) => s.user?.role);
   const [items, setItems] = useState<PromoAdmin[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -23,11 +24,11 @@ export function PromoAdminPage() {
     promoAdminApi
       .list()
       .then((r) => alive && setItems(r))
-      .catch((e) => alive && fail(e));
+      .catch((e) => alive && setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR")));
     return () => {
       alive = false;
     };
-  }, [role]);
+  }, [role, errorMessage]);
 
   if (role !== "admin") return <ErrorAlert>Раздел доступен только администраторам.</ErrorAlert>;
 

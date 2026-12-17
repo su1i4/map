@@ -7,7 +7,7 @@ import { learnAdminApi } from "@/entities/lesson/api";
 import type { AdminCourse } from "@/entities/lesson/types";
 import { ApiError } from "@/shared/api/errors";
 import { cn } from "@/shared/lib/cn";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { Button } from "@/shared/ui/button";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
@@ -15,6 +15,7 @@ import { newStep } from "../model/step-templates";
 import { Field, TextInput } from "./fields";
 
 export function CoursesAdmin() {
+  const errorMessage = useErrorText();
   const router = useRouter();
   const [courses, setCourses] = useState<AdminCourse[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +27,7 @@ export function CoursesAdmin() {
     } catch (e) {
       setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
     }
-  }, []);
+  }, [errorMessage]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();

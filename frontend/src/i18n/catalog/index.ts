@@ -17,6 +17,7 @@ import { learn } from "./learn";
 import { review } from "./review";
 import { onboarding } from "./onboarding";
 import { analysis } from "./analysis";
+import { editor } from "./editor";
 import type { Catalog } from "./types";
 
 /**
@@ -43,4 +44,5 @@ export const catalog = {
   review,
   onboarding,
   analysis,
+  editor,
 } satisfies Catalog;

@@ -8,7 +8,7 @@ import { STEP_TYPE_NAMES, type AdminCourse, type AdminLesson, type LessonStep, t
 import { LessonPlayer } from "@/features/lesson-player";
 import { ApiError } from "@/shared/api/errors";
 import { cn } from "@/shared/lib/cn";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { Button } from "@/shared/ui/button";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { useToast } from "@/shared/ui/toast";
@@ -22,6 +22,7 @@ interface Props {
 }
 
 export function LessonEditor({ initial, courses }: Props) {
+  const errorMessage = useErrorText();
   const router = useRouter();
   const [lesson, setLesson] = useState(initial);
   const [open, setOpen] = useState<number | null>(0);

@@ -6,11 +6,12 @@ import { learnAdminApi } from "@/entities/lesson/api";
 import type { AdminCourse, AdminLesson } from "@/entities/lesson/types";
 import { LessonEditor } from "@/features/lesson-admin";
 import { ApiError } from "@/shared/api/errors";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
 
 export function EditLessonPage() {
+  const errorMessage = useErrorText();
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<{ id: string; lesson?: AdminLesson; courses?: AdminCourse[]; error?: string } | null>(null);
 
@@ -22,7 +23,7 @@ export function EditLessonPage() {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, errorMessage]);
 
   if (!data || data.id !== id) return <FullScreenLoader />;
   if (data.error || !data.lesson || !data.courses) return <ErrorAlert>{data.error}</ErrorAlert>;

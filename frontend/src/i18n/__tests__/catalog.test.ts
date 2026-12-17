@@ -53,7 +53,7 @@ describe("каталог переводов", () => {
   it("кыргызский и английский переведены, а не скопированы с русского", () => {
     const same = ALL.filter(([, [ru, ky, en]]) => /[А-Яа-яЁё]{4,}/.test(ru) && (ru === ky || ru === en)).map(([k]) => k);
     // Совпадать могут только термины, одинаковые в обоих языках (Миттельшпиль, Тактика…)
-    const allowed = /(middlegame|tactics|editor|admin|zugzwang|castling|opening|endgame|xRayAttack|dashboard|mode|candidate|master|grandmaster|l7|l8|l9|l6|position|Rating|rating|errors\.FORBIDDEN|appName|progress\.record|puzzle_100\.title|win_level_10\.title|puzzleTitle|billing\.promo$|billing\.plan$)/i;
+    const allowed = /(middlegame|tactics|editor|admin|zugzwang|castling|opening|endgame|xRayAttack|dashboard|mode|candidate|master|grandmaster|l7|l8|l9|l6|position|Rating|rating|errors\.FORBIDDEN|appName|progress\.record|puzzle_100\.title|win_level_10\.title|puzzleTitle|billing\.promo$|billing\.plan$|cls\.book|piece\.q$|piece\.r$)/i;
     expect(same.filter((k) => !allowed.test(k))).toEqual([]);
   });
 

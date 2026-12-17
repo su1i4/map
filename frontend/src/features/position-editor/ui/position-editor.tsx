@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ChessboardProvider, Chessboard, SparePiece } from "react-chessboard";
@@ -24,6 +25,9 @@ const BLACK = ["bK", "bQ", "bR", "bB", "bN", "bP"];
 type Tool = string | "erase" | null;
 
 export function PositionEditor({ initialFen }: { initialFen?: string }) {
+  const te = useTranslations("editor");
+  const tc = useTranslations("common");
+  const tg = useTranslations("game");
   const [state, setState] = useState<EditorState>(() => stateFromFen(initialFen ?? START_FEN));
   const [orientation, setOrientation] = useState<"white" | "black">("white");
   const [tool, setTool] = useState<Tool>(null);
@@ -104,18 +108,17 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
           </div>
           <Palette pieces={orientation === "white" ? WHITE : BLACK} tool={tool} onTool={setTool} />
           <p className="text-center text-xs text-muted">
-            Перетаскивайте фигуры. Чтобы убрать фигуру — утащите её за доску или выберите ластик.
-            На телефоне: выберите фигуру и нажимайте на поля.
+            {te("help")}
           </p>
         </div>
       </ChessboardProvider>
 
       <aside className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Редактор позиций</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">{te("title")}</h1>
 
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4">
           <div>
-            <span className="mb-1.5 block text-sm font-semibold text-ink">Ход</span>
+            <span className="mb-1.5 block text-sm font-semibold text-ink">{te("turn")}</span>
             <div className="grid grid-cols-2 gap-2">
               {(["w", "b"] as const).map((t) => (
                 <button
@@ -128,20 +131,20 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
                     state.turn === t ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line text-ink hover:bg-brand-50",
                   )}
                 >
-                  {t === "w" ? "Белых" : "Чёрных"}
+                  {t === "w" ? te("turnW") : te("turnB")}
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <span className="mb-1.5 block text-sm font-semibold text-ink">Рокировка</span>
+            <span className="mb-1.5 block text-sm font-semibold text-ink">{te("castling")}</span>
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
               {(
                 [
-                  ["K", "Белые O-O"],
-                  ["Q", "Белые O-O-O"],
-                  ["k", "Чёрные O-O"],
-                  ["q", "Чёрные O-O-O"],
+                  ["K", te("castleK")],
+                  ["Q", te("castleQ")],
+                  ["k", te("castlek")],
+                  ["q", te("castleq")],
                 ] as const
               ).map(([key, label]) => (
                 <label key={key} className={cn("flex items-center gap-2", !allowed[key] && "opacity-40")}>
@@ -161,17 +164,17 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
           </div>
           <div className="grid grid-cols-3 gap-2">
             <Button variant="secondary" className="h-9 text-xs" onClick={() => load(START_FEN)}>
-              Начальная
+              {te("start")}
             </Button>
             <Button variant="secondary" className="h-9 text-xs" onClick={() => load(EMPTY_BOARD_FEN)}>
-              Очистить
+              {te("clear")}
             </Button>
             <Button
               variant="secondary"
               className="h-9 text-xs"
               onClick={() => setOrientation((o) => (o === "white" ? "black" : "white"))}
             >
-              Перевернуть
+              {te("flip")}
             </Button>
           </div>
         </section>
@@ -199,15 +202,15 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
               className="h-9 px-3 text-xs"
               onClick={() => {
                 if (fenInput === null) {
-                  void copyText(fen).then((ok) => toast.show(ok ? "FEN скопирован" : "Не удалось скопировать"));
+                  void copyText(fen).then((ok) => toast.show(ok ? te("fenCopied") : te("copyFailed")));
                   return;
                 }
                 const r = validatePosition(fenInput);
-                if (!r.ok) return setFenError(r.error);
+                if (!r.ok) return setFenError(tg(`fen.${r.error}`));
                 load(r.fen);
               }}
             >
-              {fenInput === null ? "Копировать" : "Применить"}
+              {fenInput === null ? te("copy") : te("apply")}
             </Button>
           </div>
           {fenError && <p className="text-sm text-danger">{fenError}</p>}
@@ -215,28 +218,28 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
             className={cn("text-sm font-medium", check.ok ? "text-brand-700" : "text-danger")}
             data-testid="position-status"
           >
-            {check.ok ? "✓ Позиция корректна" : `✕ ${check.error}`}
+            {check.ok ? te("valid") : `✕ ${tg(`fen.${check.error}`)}`}
           </p>
         </section>
 
         <section className="grid grid-cols-2 gap-2">
           <ActionLink href={`/analysis?fen=${encoded}`} disabled={!check.ok}>
-            Анализировать
+            {te("analyse")}
           </ActionLink>
           <ActionLink href={`/play?fen=${encoded}`} disabled={!check.ok}>
-            Играть с ботом
+            {te("playBot")}
           </ActionLink>
           <Button variant="secondary" className="col-span-2 text-sm" disabled={!check.ok} onClick={() => setSaving(true)}>
-            Сохранить позицию
+            {te("savePosition")}
           </Button>
         </section>
 
         <section className="rounded-2xl border border-line bg-card p-4">
-          <h2 className="mb-2 text-sm font-semibold text-ink">Мои позиции</h2>
+          <h2 className="mb-2 text-sm font-semibold text-ink">{te("myPositions")}</h2>
           {saved === null ? (
-            <p className="text-sm text-muted">Загрузка…</p>
+            <p className="text-sm text-muted">{tc("loading")}</p>
           ) : saved.length === 0 ? (
-            <p className="text-sm text-muted">Пока ничего не сохранено</p>
+            <p className="text-sm text-muted">{te("nothingSaved")}</p>
           ) : (
             <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto" data-testid="saved-positions">
               {saved.map((p) => (
@@ -260,13 +263,13 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
                   )}
                   <button
                     type="button"
-                    aria-label={`Удалить «${p.title}»`}
+                    aria-label={te("deleteNamed", { name: p.title })}
                     className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-danger-bg hover:text-danger"
                     onClick={() =>
                       void positionsApi
                         .remove(p.id)
                         .then(() => setSaved((list) => list?.filter((x) => x.id !== p.id) ?? null))
-                        .catch(() => toast.show("Не удалось удалить"))
+                        .catch(() => toast.show(te("deleteFailed")))
                     }
                   >
                     ✕
@@ -284,7 +287,7 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
           onClose={() => setSaving(false)}
           onSaved={(p) => {
             setSaved((list) => [p, ...(list ?? [])]);
-            toast.show("Позиция сохранена");
+            toast.show(te("saved"));
           }}
         />
       )}
@@ -294,6 +297,7 @@ export function PositionEditor({ initialFen }: { initialFen?: string }) {
 }
 
 function Palette({ pieces, tool, onTool }: { pieces: string[]; tool: Tool; onTool: (t: Tool) => void }) {
+  const te = useTranslations("editor");
   return (
     <div className="flex items-center gap-1 rounded-xl border border-line bg-card p-1.5">
       {pieces.map((p) => (
@@ -302,7 +306,7 @@ function Palette({ pieces, tool, onTool }: { pieces: string[]; tool: Tool; onToo
           type="button"
           onClick={() => onTool(tool === p ? null : p)}
           aria-pressed={tool === p}
-          aria-label={`Фигура ${p}`}
+          aria-label={te("piece", { p })}
           className={cn(
             "aspect-square min-w-0 flex-1 rounded-lg p-0.5",
             tool === p ? "bg-brand-100 ring-2 ring-brand-500" : "hover:bg-brand-50",
@@ -315,8 +319,8 @@ function Palette({ pieces, tool, onTool }: { pieces: string[]; tool: Tool; onToo
         type="button"
         onClick={() => onTool(tool === "erase" ? null : "erase")}
         aria-pressed={tool === "erase"}
-        aria-label="Ластик"
-        title="Ластик"
+        aria-label={te("eraser")}
+        title={te("eraser")}
         className={cn(
           "grid aspect-square min-w-0 flex-1 place-items-center rounded-lg text-lg",
           tool === "erase" ? "bg-brand-100 ring-2 ring-brand-500" : "hover:bg-brand-50",

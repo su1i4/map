@@ -41,7 +41,7 @@ export function AnalysisPage() {
     return () => {
       alive = false;
     };
-  }, [gameId, fenParam, loadGame, loadFen]);
+  }, [gameId, fenParam, loadGame, loadFen, t, tg]);
 
   if (loading) return <FullScreenLoader />;
 

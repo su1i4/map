@@ -195,7 +195,7 @@ function PuzzleHistory({
       ) : (
         <>
           <p className="text-sm text-muted" data-testid="history-total">
-            Всего: {data.total}
+            {t("total", { n: data.total })}
           </p>
           <ul className="grid gap-3 sm:grid-cols-2" data-testid="puzzle-history">
             {data.items.map((p) => (
@@ -293,7 +293,7 @@ function GameHistory({ outcome, onFilter }: { outcome: string; onFilter: (p: Rec
       ) : (
         <>
           <p className="text-sm text-muted" data-testid="history-total">
-            Всего: {data.total}
+            {t("total", { n: data.total })}
           </p>
           <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card" data-testid="game-history">
             {data.items.map((g) => {
