@@ -7,10 +7,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("review") };
 }
 
-export default function Page() {
+export default async function Page() {
+  const t = await getTranslations("review");
   return (
     <>
-      <h1 className="sr-only">Повтор ошибок</h1>
+      <h1 className="sr-only">{t("title")}</h1>
       <ReviewSession />
     </>
   );

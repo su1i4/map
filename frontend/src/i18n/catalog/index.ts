@@ -14,6 +14,8 @@ import { history } from "./history";
 import { favorites } from "./favorites";
 import { billing } from "./billing";
 import { learn } from "./learn";
+import { review } from "./review";
+import { onboarding } from "./onboarding";
 import type { Catalog } from "./types";
 
 /**
@@ -37,4 +39,6 @@ export const catalog = {
   favorites,
   billing,
   learn,
+  review,
+  onboarding,
 } satisfies Catalog;

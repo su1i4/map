@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { reviewsApi, type ReviewItem } from "@/entities/progress/api";
 import { TrainerView, usePuzzleTrainer } from "@/features/puzzle-trainer";
@@ -13,6 +14,7 @@ interface Props {
 
 /** Задача из повторения: обычный тренажёр (пошаговая проверка на сервере), без рейтинга. */
 export function PuzzleCard({ item, onDone, onNext, nextLabel }: Props) {
+  const tr = useTranslations("review");
   const puzzleId = item.puzzle.puzzleId;
   const t = usePuzzleTrainer({ kind: "custom", key: item.id }, () => reviewsApi.startPuzzle(puzzleId));
   const reported = useRef(false);
@@ -28,13 +30,13 @@ export function PuzzleCard({ item, onDone, onNext, nextLabel }: Props) {
   return (
     <TrainerView
       t={t}
-      title="Повтор ошибок"
+      title={tr("title")}
       backHref="/review"
       onNext={onNext}
       nextLabel={nextLabel}
       emptyView={
         <div className="py-10 text-center text-muted">
-          <p>Эту задачу сейчас не повторить.</p>
+          <p>{tr("cantRepeat")}</p>
           <button className="mt-3 font-semibold text-brand-600 hover:underline" onClick={onNext}>
             {nextLabel}
           </button>

@@ -1,9 +1,12 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import type { ReviewAnswerResult } from "@/entities/progress/api";
 import { cn } from "@/shared/lib/cn";
 
 /** Итог ответа: верно/нет и когда карточка вернётся. */
 export function ResultNote({ result, children }: { result: ReviewAnswerResult; children?: ReactNode }) {
+  const t = useTranslations("review");
+  const nextText = useNextText();
   return (
     <div
       role="status"
@@ -15,7 +18,7 @@ export function ResultNote({ result, children }: { result: ReviewAnswerResult; c
       )}
     >
       <p className={cn("text-lg font-bold", result.correct ? "text-brand-700" : "text-danger")}>
-        {result.correct ? "✓ Верно" : "✕ Не то"}
+        {result.correct ? t("correct") : t("wrong")}
       </p>
       {children && <p className="mt-1 text-ink">{children}</p>}
       <p className="mt-2 text-muted">{nextText(result)}</p>
@@ -23,16 +26,12 @@ export function ResultNote({ result, children }: { result: ReviewAnswerResult; c
   );
 }
 
-export function nextText(r: { status: string; intervalDays: number }): string {
-  if (r.status === "mastered") return "Выучено — больше не повторяем";
-  if (r.intervalDays === 0) return "Повторим ещё раз сегодня";
-  return `Следующий повтор через ${r.intervalDays} ${plural(r.intervalDays, "день", "дня", "дней")}`;
-}
-
-export function plural(n: number, one: string, few: string, many: string): string {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
+/** «Когда вернётся карточка» на текущем языке. */
+export function useNextText(): (r: { status: string; intervalDays: number }) => string {
+  const t = useTranslations("review");
+  return (r) => {
+    if (r.status === "mastered") return t("mastered");
+    if (r.intervalDays === 0) return t("today");
+    return t("nextIn", { n: r.intervalDays });
+  };
 }

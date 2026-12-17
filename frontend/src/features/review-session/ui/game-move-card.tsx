@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Chess } from "chess.js";
 import Link from "next/link";
 import { useState } from "react";
@@ -8,7 +9,7 @@ import { ApiError } from "@/shared/api/errors";
 import { playMoveSound, soundForSan } from "@/shared/lib/chess/sound";
 import type { UciEngine } from "@/shared/lib/engine/engine";
 import { evaluatePosition } from "@/shared/lib/engine/review";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { ChessBoard, type BoardMove } from "@/shared/ui/chess/chess-board";
 import { ResultNote } from "./result-note";
@@ -26,6 +27,8 @@ interface Props {
 }
 
 export function GameMoveCard({ item, engine, engineReady, onDone }: Props) {
+  const t = useTranslations("review");
+  const errText = useErrorText();
   const g = item.gameMove;
   const solver = g.fen.split(" ")[1] === "b" ? "b" : "w";
   const [fen, setFen] = useState(g.fen);
@@ -74,7 +77,7 @@ export function GameMoveCard({ item, engine, engineReady, onDone }: Props) {
       setPhase("done");
       onDone(res.correct);
     } catch (e) {
-      setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
       setFen(g.fen);
       setLast(null);
       setPhase("solving");
@@ -107,33 +110,33 @@ export function GameMoveCard({ item, engine, engineReady, onDone }: Props) {
         />
       </div>
       <aside className="flex flex-col gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">Ошибка из вашей партии</p>
-        <h2 className="text-xl font-bold text-ink">Найдите ход лучше</h2>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("fromGame")}</p>
+        <h2 className="text-xl font-bold text-ink">{t("findBetter")}</h2>
         <p className="text-sm text-muted">
-          В партии вы сыграли{" "}
-          <span className="font-semibold text-danger">
-            {moveNo}
-            {solver === "w" ? "." : "…"} {g.playedSan}
-          </span>{" "}
-          — это был {g.cls === "blunder" ? "зевок" : "ошибка"}. Ход {solver === "w" ? "белых" : "чёрных"}.
+          {t.rich("youPlayed", {
+            move: `${moveNo}${solver === "w" ? "." : "…"} ${g.playedSan}`,
+            cls: g.cls,
+            side: solver,
+            bad: (c) => <span className="font-semibold text-danger">{c}</span>,
+          })}
         </p>
         {phase === "checking" && (
           <p className="text-sm text-muted" data-testid="review-checking">
-            Проверяем ход{engine && engineReady ? " движком" : ""}…
+            {engine && engineReady ? t("checkingEngine") : t("checking")}
           </p>
         )}
-        {error && <ErrorAlert>{error}</ErrorAlert>}
+        {error && <ErrorAlert>{errText(error)}</ErrorAlert>}
         {result && (
           <ResultNote result={result}>
             {!result.correct && result.bestSan && (
               <>
-                Лучший ход: <span className="font-semibold">{result.bestSan}</span>
+                {t.rich("bestMove", { san: result.bestSan, b: (c) => <span className="font-semibold">{c}</span> })}
               </>
             )}
           </ResultNote>
         )}
         <Link href={`/analysis?game=${g.gameId}`} className="text-sm font-medium text-brand-600 hover:underline">
-          Открыть партию в анализе
+          {t("openGame")}
         </Link>
       </aside>
     </div>

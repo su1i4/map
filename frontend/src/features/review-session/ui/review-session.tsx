@@ -1,16 +1,16 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { notifyProgress, reviewsApi, type ReviewItem, type ReviewSummary } from "@/entities/progress/api";
 import { ApiError } from "@/shared/api/errors";
-import { errorMessage } from "@/shared/lib/messages";
+import { useErrorText } from "@/shared/lib/messages";
 import { Button } from "@/shared/ui/button";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
 import { GameMoveCard } from "./game-move-card";
 import { PuzzleCard } from "./puzzle-card";
-import { plural } from "./result-note";
 import { StepCard } from "./step-card";
 import { WithEngine } from "./with-engine";
 
@@ -19,6 +19,9 @@ const BATCH = 20;
 type Queue = ReviewSummary & { items: ReviewItem[] };
 
 export function ReviewSession() {
+  const t = useTranslations("review");
+  const tc = useTranslations("common");
+  const errText = useErrorText();
   const [queue, setQueue] = useState<Queue | null>(null);
   const [index, setIndex] = useState(0);
   const [answered, setAnswered] = useState<boolean[]>([]);
@@ -34,7 +37,7 @@ export function ReviewSession() {
       setAnswered([]);
       setRound((r) => r + 1);
     } catch (e) {
-      setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
     }
   }, []);
 
@@ -63,16 +66,16 @@ export function ReviewSession() {
       setQueue({ ...queue, items: queue.items.filter((x) => x.id !== item.id) });
       setAnswered((a) => a.filter((_, i) => i !== index));
     } catch (e) {
-      setError(errorMessage(e instanceof ApiError ? e.code : "UNKNOWN_ERROR"));
+      setError(e instanceof ApiError ? e.code : "UNKNOWN_ERROR");
     }
   };
 
   if (error && !queue) {
     return (
       <div className="mx-auto max-w-md py-10">
-        <ErrorAlert>{error}</ErrorAlert>
+        <ErrorAlert>{errText(error)}</ErrorAlert>
         <Button className="mt-4" onClick={() => void load()}>
-          Попробовать ещё раз
+          {tc("retry")}
         </Button>
       </div>
     );
@@ -88,7 +91,7 @@ export function ReviewSession() {
   const done = answered[index] !== undefined;
   const isLast = index === total - 1;
   const next = () => setIndex((i) => i + 1);
-  const nextLabel = isLast ? "Завершить" : "Дальше →";
+  const nextLabel = isLast ? t("finish") : t("next");
   const needsEngine = queue.items.some((i) => i.kind === "game_move");
 
   const card = (engine: Parameters<typeof GameMoveCard>[0]["engine"], engineReady: boolean) => {
@@ -116,7 +119,7 @@ export function ReviewSession() {
   return (
     <div className="flex flex-col gap-5" data-testid="review-session">
       <div className="flex items-center gap-3">
-        <Link href="/progress" className="text-sm font-medium text-muted hover:text-ink" aria-label="Выйти из повторения">
+        <Link href="/progress" className="text-sm font-medium text-muted hover:text-ink" aria-label={t("exit")}>
           ✕
         </Link>
         <div
@@ -138,12 +141,12 @@ export function ReviewSession() {
 
       {needsEngine ? <WithEngine>{(engine, status) => card(engine, status === "ready")}</WithEngine> : card(null, false)}
 
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <ErrorAlert>{errText(error)}</ErrorAlert>}
 
       {item.kind !== "puzzle" && (
         <div className="flex items-center justify-between gap-3">
           <Button variant="ghost" className="text-sm" onClick={() => void removeCurrent()} disabled={done}>
-            Убрать из повтора
+            {t("remove")}
           </Button>
           <Button onClick={next} disabled={!done} data-testid="review-next">
             {nextLabel}
@@ -153,7 +156,7 @@ export function ReviewSession() {
       {item.kind === "puzzle" && !done && (
         <div className="flex justify-start">
           <Button variant="ghost" className="text-sm" onClick={() => void removeCurrent()}>
-            Убрать из повтора
+            {t("remove")}
           </Button>
         </div>
       )}
@@ -162,6 +165,7 @@ export function ReviewSession() {
 }
 
 function SessionEnd({ queue, answered, onMore }: { queue: Queue; answered: boolean[]; onMore: () => void }) {
+  const t = useTranslations("review");
   const done = answered.filter((a) => a !== undefined).length;
   const correct = answered.filter(Boolean).length;
   const nothing = queue.items.length === 0;
@@ -170,32 +174,32 @@ function SessionEnd({ queue, answered, onMore }: { queue: Queue; answered: boole
       <div className="text-6xl" aria-hidden>
         {nothing ? "🎉" : "🔁"}
       </div>
-      <h1 className="text-2xl font-bold text-ink">{nothing ? "Ошибок к повторению нет" : "Повторение завершено"}</h1>
+      <h1 className="text-2xl font-bold text-ink">{nothing ? t("nothingTitle") : t("doneTitle")}</h1>
       {nothing ? (
         <p className="text-muted">
-          Ошибки из задач, уроков и разобранных партий появятся здесь сами.
+          {t("nothingText")}
           {queue.dueWithinDay > 0 &&
-            ` В ближайшие сутки вернётся ${queue.dueWithinDay} ${plural(queue.dueWithinDay, "карточка", "карточки", "карточек")}.`}
+            t("comingBack", { n: queue.dueWithinDay })}
         </p>
       ) : (
         <p className="text-muted">
-          Верно {correct} из {done}. Неверные вернутся сегодня ещё раз, верные — через несколько дней.
+          {t("doneText", { correct, done })}
         </p>
       )}
       <p className="text-sm text-muted">
-        В повторении: {queue.active} · Выучено: {queue.mastered}
+        {t("counts", { active: queue.active, mastered: queue.mastered })}
       </p>
       <div className="mt-2 flex w-full flex-col gap-2">
         {!nothing && (
           <Button className="h-12" onClick={onMore} data-testid="review-more">
-            Проверить, есть ли ещё
+            {t("checkMore")}
           </Button>
         )}
         <Link
           href="/progress"
           className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-card font-semibold text-ink hover:bg-brand-50"
         >
-          К прогрессу
+          {t("toProgress")}
         </Link>
       </div>
     </div>
