@@ -15,6 +15,7 @@ export interface EnvConfig {
   GLOBAL_RATE_LIMIT: number;
   AUTH_RATE_LIMIT: number;
   DAILY_PUZZLE_TZ: string;
+  BILLING_ENABLED: boolean;
   PAYMENT_PROVIDER: 'mock';
   PAYMENT_WEBHOOK_SECRET: string;
   PRICE_MONTH: number;
@@ -48,6 +49,11 @@ export const envValidationSchema = Joi.object<EnvConfig>({
   /** Часовой пояс, по которому меняется задача дня */
   DAILY_PUZZLE_TZ: Joi.string().default('Asia/Bishkek'),
   /** Платёжный провайдер. Пока только mock; реальный добавляется новой реализацией PaymentProvider */
+  /**
+   * Тарифы и оплата. Выключено (по умолчанию) — все возможности бесплатны без лимитов,
+   * эндпоинты оплаты и промокодов недоступны. Код подписки остаётся и включается этим флагом.
+   */
+  BILLING_ENABLED: Joi.boolean().default(false),
   PAYMENT_PROVIDER: Joi.string().valid('mock').default('mock'),
   /** Секрет подписи уведомлений об оплате */
   PAYMENT_WEBHOOK_SECRET: Joi.string()

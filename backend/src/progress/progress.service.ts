@@ -236,7 +236,7 @@ export class ProgressService {
         title: 'Сохраните серию',
         text: `Серия ${stats.current_streak} дн. — решите хотя бы одну задачу сегодня`,
         href: '/puzzles/train?mode=daily',
-        params: { days: stats!.current_streak },
+        params: { days: stats.current_streak },
       });
     }
 

@@ -10,6 +10,7 @@ import {
   UsageCounter,
 } from './billing.entity';
 import { BillingController, PromoAdminController } from './billing.controller';
+import { BillingEnabledGuard } from './billing-enabled.guard';
 import { BillingService } from './billing.service';
 import { LimitsService } from './limits.service';
 import { PromoAdminService } from './promo-admin.service';
@@ -31,6 +32,7 @@ import { PAYMENT_PROVIDER } from './providers/payment-provider';
     LimitsService,
     BillingService,
     PromoAdminService,
+    BillingEnabledGuard,
     {
       provide: PAYMENT_PROVIDER,
       inject: [ConfigService],

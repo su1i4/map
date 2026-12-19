@@ -45,6 +45,7 @@ export const ErrorCode = {
   PaymentFinished: 'PAYMENT_FINISHED',
   BadSignature: 'BAD_SIGNATURE',
   PromoCodeTaken: 'PROMO_CODE_TAKEN',
+  BillingDisabled: 'BILLING_DISABLED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

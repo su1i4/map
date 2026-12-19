@@ -9,6 +9,7 @@ import {
   importPuzzles,
   openPuzzleFile,
 } from '../src/puzzles/import/puzzle-import';
+import { LimitsService } from '../src/billing/limits.service';
 import { createTestApp, resetDb } from './utils';
 
 const SEED = join(__dirname, '..', 'seed', 'puzzles-seed.csv');
@@ -35,6 +36,8 @@ describe('Billing (e2e)', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
+    // Тарифы по умолчанию выключены (BILLING_ENABLED=false) — здесь проверяем их включёнными
+    jest.spyOn(app.get(LimitsService), 'enabled').mockReturnValue(true);
     db = app.get(DataSource);
     secret = app
       .get(ConfigService)

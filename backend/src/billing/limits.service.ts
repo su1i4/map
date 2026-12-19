@@ -39,7 +39,13 @@ export class LimitsService {
     return until && until > new Date() ? until : null;
   }
 
+  /** Включены ли тарифы. Если нет — у всех полный доступ без лимитов. */
+  enabled(): boolean {
+    return this.config.get('BILLING_ENABLED', { infer: true });
+  }
+
   async isPremium(userId: string, role?: UserRole): Promise<boolean> {
+    if (!this.enabled()) return true;
     // Персонал работает без ограничений (наполнение и проверка контента)
     if (role === UserRole.Admin || role === UserRole.ContentManager)
       return true;

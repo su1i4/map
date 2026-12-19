@@ -97,9 +97,10 @@ export class LearnService {
     const statuses = await this.statuses(userId, role, ordered);
     const { lesson, course } = ordered[idx];
     const st = statuses.get(lesson.id)!;
+    // Сначала подписка: закрытому курсу нужен Premium, а не прохождение предыдущих уроков
+    await this.assertPremiumAccess(userId, role, course);
     if (st.status === 'locked')
       throw new ForbiddenException(ErrorCode.LessonLocked);
-    await this.assertPremiumAccess(userId, role, course);
     const next = ordered[idx + 1];
     return {
       id: lesson.id,
@@ -231,9 +232,9 @@ export class LearnService {
     const st = (await this.statuses(userId, role, ordered)).get(
       found.lesson.id,
     )!;
+    await this.assertPremiumAccess(userId, role, found.course);
     if (st.status === 'locked')
       throw new ForbiddenException(ErrorCode.LessonLocked);
-    await this.assertPremiumAccess(userId, role, found.course);
     return found.lesson;
   }
 

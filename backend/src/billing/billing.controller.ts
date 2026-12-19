@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { RawBodyRequest } from '@nestjs/common';
@@ -21,6 +22,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { ErrorCode } from '../common/error-codes';
 import type { EnvConfig } from '../config/env.validation';
 import { UserRole } from '../users/user.entity';
+import { BillingEnabledGuard } from './billing-enabled.guard';
 import { BillingService } from './billing.service';
 import {
   CheckoutDto,
@@ -41,7 +43,15 @@ export class BillingController {
     private readonly config: ConfigService<EnvConfig, true>,
   ) {}
 
+  /** Включены ли тарифы — фронт по нему прячет страницы оплаты. */
   @Public()
+  @Get('status')
+  status() {
+    return { enabled: this.limits.enabled() };
+  }
+
+  @Public()
+  @UseGuards(BillingEnabledGuard)
   @Get('plans')
   plans() {
     return this.billing.plans();
@@ -52,11 +62,13 @@ export class BillingController {
     return this.billing.me(user.id, user.role);
   }
 
+  @UseGuards(BillingEnabledGuard)
   @Get('payments')
   payments(@CurrentUser() user: AuthenticatedUser) {
     return this.billing.payments(user.id);
   }
 
+  @UseGuards(BillingEnabledGuard)
   @Get('payments/:id')
   payment(
     @CurrentUser() user: AuthenticatedUser,
@@ -65,12 +77,14 @@ export class BillingController {
     return this.billing.payment(user.id, id);
   }
 
+  @UseGuards(BillingEnabledGuard)
   @Post('checkout')
   @HttpCode(HttpStatus.OK)
   checkout(@CurrentUser() user: AuthenticatedUser, @Body() dto: CheckoutDto) {
     return this.billing.checkout(user.id, dto.period, dto.promoCode);
   }
 
+  @UseGuards(BillingEnabledGuard)
   @Post('promo/check')
   @HttpCode(HttpStatus.OK)
   checkPromo(
@@ -80,6 +94,7 @@ export class BillingController {
     return this.billing.checkPromo(user.id, dto.code, dto.period ?? 'month');
   }
 
+  @UseGuards(BillingEnabledGuard)
   @Post('promo/redeem')
   @HttpCode(HttpStatus.OK)
   redeem(@CurrentUser() user: AuthenticatedUser, @Body() dto: PromoRedeemDto) {
@@ -95,6 +110,7 @@ export class BillingController {
 
   /** Уведомление платёжного провайдера (подпись проверяется провайдером). */
   @Public()
+  @UseGuards(BillingEnabledGuard)
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
   webhook(@Req() req: RawBodyRequest<Request>) {
@@ -102,6 +118,7 @@ export class BillingController {
   }
 
   /** Только для тестового провайдера — кнопка «Оплатить» на странице-заглушке. */
+  @UseGuards(BillingEnabledGuard)
   @Post('mock/:id/complete')
   @HttpCode(HttpStatus.OK)
   mockComplete(
@@ -118,6 +135,7 @@ export class BillingController {
 
 @Controller('admin/promo')
 @Roles(UserRole.Admin)
+@UseGuards(BillingEnabledGuard)
 export class PromoAdminController {
   constructor(private readonly promos: PromoAdminService) {}
 
