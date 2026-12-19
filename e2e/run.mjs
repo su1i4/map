@@ -115,7 +115,12 @@ await Promise.all([
   page2.goto(`${BASE}/dashboard`, { waitUntil: "networkidle0" }),
   page3.goto(`${BASE}/dashboard`, { waitUntil: "networkidle0" }),
 ]);
-await sleep(800);
+// Фоновая вкладка показывает потоковый контент только когда её видно (rAF не идёт) — как у живого пользователя,
+// переключаемся на каждую.
+for (const p of [page2, page3]) {
+  await p.bringToFront();
+  await p.waitForFunction(() => document.body.innerText.includes("Привет"), { timeout: 8000 }).catch(() => {});
+}
 check(
   "Две вкладки параллельно — обе залогинены",
   (await text(page2)).includes("Привет") && (await text(page3)).includes("Привет"),

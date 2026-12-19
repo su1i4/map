@@ -8,6 +8,9 @@ const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const OUT = new URL("./shots", import.meta.url).pathname;
 const BACKEND_DIR = process.env.BACKEND_DIR ?? new URL("../backend", import.meta.url).pathname;
 const PG_URL = process.env.PG_URL ?? "postgres://postgres:postgres@localhost:5432/chess";
+// BILLING=1 — проверять тарифы и оплату (бэк с BILLING_ENABLED=true, фронт собран с NEXT_PUBLIC_BILLING_ENABLED=true).
+// По умолчанию тарифы выключены: проверяем, что всё бесплатно и страниц оплаты нет.
+const BILLING = process.env.BILLING === "1";
 mkdirSync(OUT, { recursive: true });
 
 const results = [];
@@ -104,8 +107,12 @@ for (const [path, marker] of [
   ["/history", "Solved puzzles, played games and lessons"],
   ["/favorites", "Puzzles, games, positions and lessons you want to come back to"],
   ["/review", "Nothing to review"],
-  ["/pricing", "No limits on puzzles and reviews"],
-  ["/billing", "Free plan with daily limits"],
+  ...(BILLING
+    ? [
+        ["/pricing", "No limits on puzzles and reviews"],
+        ["/billing", "Free plan with daily limits"],
+      ]
+    : []),
 ]) {
   await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
   await page.waitForFunction((m) => document.body.innerText.includes(m), { timeout: 15000 }, marker).catch(() => null);
@@ -121,7 +128,7 @@ await setLocale("ky");
 for (const [path, marker] of [
   ["/dashboard", "Бүгүн эмнеден баштайсыз"],
   ["/puzzles", "Тапшырмалар рейтингиңизге жараша тандалат"],
-  ["/pricing", "Тапшырмалар менен талдоолорго чек жок"],
+  ...(BILLING ? [["/pricing", "Тапшырмалар менен талдоолорго чек жок"]] : []),
 ]) {
   await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
   const ok = await page
@@ -137,6 +144,55 @@ await setLocale("ru");
 const uid = psql(`SELECT id FROM users WHERE email = '${email}'`);
 const today = psql(`SELECT to_char(now() AT TIME ZONE 'Asia/Bishkek', 'YYYY-MM-DD')`);
 
+// Первый урок первого курса — не закрыт последовательным замком
+const courseId = psql(`SELECT id FROM courses WHERE published ORDER BY level, "order" LIMIT 1`);
+const lessonSlug = psql(`SELECT slug FROM lessons WHERE course_id = '${courseId}' AND published ORDER BY "order" LIMIT 1`);
+
+if (!BILLING) {
+  // ───────── Тарифы выключены: всё бесплатно ─────────
+  await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle0" });
+  check("В шапке нет ссылки Premium", (await page.$('[data-testid="premium-link"]')) === null);
+  for (const path of ["/pricing", "/billing", "/billing/mock-checkout", "/admin/promo"]) {
+    const res = await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+    check(`${path} — 404`, res.status() === 404, String(res.status()));
+  }
+  const st = await api("/billing/status");
+  check("API: тарифы выключены, оплата недоступна", st.body.enabled === false && (await api("/billing/plans")).status === 404);
+
+  psql(`INSERT INTO usage_counters (user_id, day, kind, count) VALUES ('${uid}', '${today}', 'puzzles', 500)
+        ON CONFLICT (user_id, day, kind) DO UPDATE SET count = 500`);
+  await page.goto(`${BASE}/puzzles/train`, { waitUntil: "networkidle0" });
+  check("Задачи без дневного лимита", await page.waitForSelector('[data-testid="puzzle-status"][data-phase="solving"]', { timeout: 15000 }).then(() => true, () => false));
+
+  psql(`INSERT INTO usage_counters (user_id, day, kind, count) VALUES ('${uid}', '${today}', 'reviews', 500)
+        ON CONFLICT (user_id, day, kind) DO UPDATE SET count = 500`);
+  const g = await api("/games", "POST", { engineLevel: 2, userColor: "w" });
+  await api(`/games/${g.body.id}/moves`, "PUT", { moves: ["f2f3", "e7e5", "g2g4", "d8h4"] });
+  await page.goto(`${BASE}/analysis?game=${g.body.id}`, { waitUntil: "networkidle0" });
+  await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.innerText.includes("Разобрать партию") && !b.disabled), { timeout: 30000 }).catch(() => null);
+  await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.innerText.includes("Разобрать партию")).click());
+  await sleep(3000);
+  check("Разбор партии без лимита", (await page.$('[data-testid="upgrade-notice"]')) === null);
+
+  psql(`UPDATE courses SET premium = true WHERE id = '${courseId}'`);
+  await page.goto(`${BASE}/learn`, { waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="course-card"][data-premium="1"]', { timeout: 10000 });
+  check("На карте нет меток Premium", !(await text()).includes("Premium"));
+  await page.goto(`${BASE}/learn/${lessonSlug}`, { waitUntil: "networkidle0" });
+  check("Урок курса с пометкой premium открыт", await page.waitForSelector('[data-testid="lesson-step"]', { timeout: 15000 }).then(() => true, () => false));
+  psql(`UPDATE courses SET premium = false WHERE id = '${courseId}'`);
+
+  // ───────── Телефон ─────────
+  await page.setViewport({ width: 390, height: 844 });
+  await setLocale("ky");
+  for (const path of ["/learn", "/dashboard", "/progress"]) {
+    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+    await sleep(500);
+    check(`${path} на телефоне без горизонтальной прокрутки`, !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+  }
+  await page.goto(`${BASE}/learn`, { waitUntil: "networkidle0" });
+  await page.screenshot({ path: `${OUT}/s6-05-learn-mobile-ky.png`, fullPage: true });
+} else {
 // ───────── Лимиты бесплатного тарифа ─────────
 psql(`INSERT INTO usage_counters (user_id, day, kind, count) VALUES ('${uid}', '${today}', 'puzzles', 20)
       ON CONFLICT (user_id, day, kind) DO UPDATE SET count = 20`);
@@ -156,8 +212,6 @@ await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b
 check("Лимит разборов: предложение Premium", await page.waitForSelector('[data-testid="upgrade-notice"]', { timeout: 10000 }).then(() => true, () => false));
 
 // ───────── Premium-курс ─────────
-const courseId = psql(`SELECT id FROM courses WHERE published ORDER BY level DESC, "order" DESC LIMIT 1`);
-const lessonSlug = psql(`SELECT slug FROM lessons WHERE course_id = '${courseId}' AND published ORDER BY "order" LIMIT 1`);
 psql(`UPDATE courses SET premium = true WHERE id = '${courseId}'`);
 await page.goto(`${BASE}/learn`, { waitUntil: "networkidle0" });
 await page.waitForSelector('[data-testid="course-card"][data-premium="1"]', { timeout: 10000 });
@@ -250,6 +304,7 @@ await page.goto(`${BASE}/pricing`, { waitUntil: "networkidle0" });
 await page.waitForSelector('[data-testid="pricing"]');
 check("Тарифы на телефоне без горизонтальной прокрутки", !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
 await page.screenshot({ path: `${OUT}/s6-10-pricing-mobile-ky.png`, fullPage: true });
+}
 
 const unexpected = errors.filter((e) => !/status of (400|401|403|404|409)/.test(e));
 check("Нет ошибок в консоли", unexpected.length === 0, unexpected.slice(0, 3).join(" | "));

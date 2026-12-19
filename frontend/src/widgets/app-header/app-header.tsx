@@ -9,6 +9,7 @@ import { LocaleSwitcher } from "@/features/locale-switcher";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/cn";
 import { Logo } from "@/shared/ui/logo";
+import { BILLING_ENABLED } from "@/shared/config/billing";
 
 const NAV = [
   { href: "/learn", key: "learn" },
@@ -58,14 +59,16 @@ export function AppHeader() {
         </div>
         <div className="flex items-center gap-3">
           <LocaleSwitcher className="hidden sm:block" />
-          <Link
-            href="/billing"
-            className="hidden rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-ink hover:bg-gold/30 sm:inline"
-            data-testid="premium-link"
-          >
-            👑 Premium
-          </Link>
-          {user?.role === "admin" && (
+          {BILLING_ENABLED && (
+            <Link
+              href="/billing"
+              className="hidden rounded-full bg-gold/20 px-3 py-1 text-xs font-semibold text-ink hover:bg-gold/30 sm:inline"
+              data-testid="premium-link"
+            >
+              👑 Premium
+            </Link>
+          )}
+          {BILLING_ENABLED && user?.role === "admin" && (
             <Link href="/admin/promo" className="hidden text-sm font-medium text-muted hover:text-ink lg:inline">
               {t("promo")}
             </Link>

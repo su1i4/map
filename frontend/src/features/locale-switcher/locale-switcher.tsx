@@ -6,8 +6,11 @@ import { useTransition } from "react";
 import { LOCALE_COOKIE, LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/config";
 import { cn } from "@/shared/lib/cn";
 
-/** Переключатель языка: сохраняет выбор в cookie на год и перерисовывает страницу. */
-export function LocaleSwitcher({ className }: { className?: string }) {
+/**
+ * Переключатель языка: сохраняет выбор в cookie на год и перерисовывает страницу.
+ * compact — короткие коды (RU/KY/EN) для тесной шапки на телефоне.
+ */
+export function LocaleSwitcher({ className, compact = false }: { className?: string; compact?: boolean }) {
   const locale = useLocale();
   const t = useTranslations("common");
   const router = useRouter();
@@ -32,7 +35,7 @@ export function LocaleSwitcher({ className }: { className?: string }) {
     >
       {LOCALES.map((l) => (
         <option key={l} value={l}>
-          {LOCALE_NAMES[l]}
+          {compact ? l.toUpperCase() : LOCALE_NAMES[l]}
         </option>
       ))}
     </select>

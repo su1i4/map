@@ -9,6 +9,7 @@ import type { LearnMap, LessonStatus } from "@/entities/lesson/types";
 import { cn } from "@/shared/lib/cn";
 import { ErrorAlert } from "@/shared/ui/alert";
 import { FullScreenLoader } from "@/shared/ui/full-screen-loader";
+import { BILLING_ENABLED } from "@/shared/config/billing";
 
 const STATUS_ICON: Record<LessonStatus, string> = {
   completed: "✓",
@@ -102,7 +103,7 @@ export function LearnMapView() {
                     <div>
                       <h3 className="font-semibold text-ink">
                         {course.title}
-                        {course.premium && (
+                        {BILLING_ENABLED && course.premium && (
                           <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 align-middle text-[11px] font-semibold text-ink">
                             {t("premiumBadge")}
                           </span>
