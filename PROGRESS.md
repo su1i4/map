@@ -21,6 +21,7 @@ cd frontend && npm run build && (PORT=3000 npx next start > /tmp/web.log 2>&1 &)
 - [x] Этап 3 — задачи (Lichess импорт, тренажёр, Glicko-2, задача дня)
 - [x] Этап 4 — уроки (20 уроков, 7 типов шагов, админка). Браузер: stage4.mjs нужен BACKEND_DIR (назначает роль через npm run user:role)
 - [x] Этап 5 — прогресс (SRS-повтор, избранное, история, аналитика, достижения, тест уровня). Браузер: stage5.mjs (psql к базе chess)
+- [x] Этап 6 — языки ru/ky/en, подписка (выключена флагом). Браузер: stage6.mjs, BILLING=1 для режима с оплатой
 
 ## Этап 4 — обучение (ГОТОВ)
 Бэк готов (80 e2e). Контент: backend/seed/lessons/build-lessons.cjs → lessons.json → npm run lessons:seed. Роль: npm run user:role -- --email X --role admin
@@ -49,17 +50,12 @@ cd frontend && npm run build && (PORT=3000 npx next start > /tmp/web.log 2>&1 &)
 - [x] Аналитика: карта навыков, точность по стадиям, рекомендации; XP, уровни, серии, 24 достижения
 - [x] Тест уровня при регистрации (онбординг)
 
-## Этап 6 — В РАБОТЕ
-Сделано: бэкенд подписки (src/billing, 10 e2e), фронт тарифов/оплаты/промокодов/лимитов, инфраструктура i18n.
-i18n: next-intl без префикса в URL, язык в cookie NEXT_LOCALE (src/i18n/request.ts), корневой layout: Suspense → IntlRoot.
-Тексты: src/i18n/catalog/*.ts, каждая строка — тройка [ru, ky, en] (TS не даст пропустить перевод).
-Ошибки API: useErrorText() из shared/lib/messages. Даты: useLocaleTag(). Переключатель: features/locale-switcher.
-Перевод экранов ГОТОВ (все пользовательские экраны), errorMessage() удалён, даты через useFormat() (src/i18n/format.ts, кыргызский без Intl).
-ОСТАНОВЛЕНО ЗДЕСЬ (17.12, 12:55): исправлены переполнения на телефоне (pricing min-w-0, learn-map course-card min-w-0) — пересобрать фронт и прогнать e2e/stage6.mjs.
-Осталось в stage6: «Урок Premium-курса закрыт» — бэк проверяет замок раньше Premium; сделать проверку Premium ДО замка
-(learn.service lesson()/accessible()), а в stage6 брать курс уровня 0 (ORDER BY level ASC LIMIT 1).
-Дальше: e2e бэка, все браузерные сценарии (run, stage2..6; stage3 тест «theme-group» теперь по ключу), чистая установка, README (этап 6), zip, отчёт.
-Админка (уроки, промокоды) и содержимое уроков из базы — только русский (осознанно).
+## Этап 6 — ГОТОВ (19.12)
+Пользователь: «оплата пока не нужна» → тарифы за флагом BILLING_ENABLED (бэк) / NEXT_PUBLIC_BILLING_ENABLED (фронт), по умолчанию false:
+всё бесплатно, /billing/* (кроме status) и /admin/promo → 404, страницы оплаты → 404 через src/proxy.ts, меток Premium нет.
+Включённый режим проверен: test/billing.e2e-spec.ts (spy LimitsService.enabled), BILLING=1 node stage6.mjs (40/40).
+i18n: next-intl без префикса, cookie NEXT_LOCALE, каталог src/i18n/catalog (тройки [ru, ky, en]), useErrorText, useFormat.
+Premium проверяется раньше последовательного замка урока.
 
 ## Этап 6 — план
 - i18n: next-intl, ru/ky/en, переключатель языка, messages.ts → файлы переводов; бэк отдаёт коды (уже)
