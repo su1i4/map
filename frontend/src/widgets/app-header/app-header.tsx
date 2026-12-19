@@ -59,6 +59,7 @@ export function AppHeader() {
         </div>
         <div className="flex items-center gap-3">
           <LocaleSwitcher className="hidden sm:block" />
+          <LocaleSwitcher compact className="sm:hidden" />
           {BILLING_ENABLED && (
             <Link
               href="/billing"
