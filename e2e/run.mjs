@@ -172,7 +172,7 @@ await page.type('input[type="email"]', email);
 await page.type('input[type="password"]', PASSWORD);
 await page.click('button[type="submit"]');
 u = await waitPath(page, "/dashboard");
-check("next=//evil.com игнорируется", u.host === "localhost:3000" && u.pathname === "/dashboard", u.href);
+check("next=//evil.com игнорируется", u.host === new URL(BASE).host && u.pathname === "/dashboard", u.href);
 
 // 12. Повторный email
 await page.evaluate(() => fetch("/api/auth/logout", { method: "POST" }));
